@@ -1932,6 +1932,7 @@ let currentExLesson = 1;
 let exHidePinyin = false;
 let writeMode = 'trace';
 let writeScope = 'all';
+let currentWritePool = [];
 let selectedWriteWord = null;
 let selectedCharIdx = 0;
 let hwInstance = null;
@@ -2148,12 +2149,71 @@ function getTodayBowl() {
 
 function buildDefaultQuestsForLesson(lid) {
   return [
-    { id: 'q_vocab', title: 'Ôn từ vựng & Flashcard Bài ' + lid, done: false, action: 'vocab' },
-    { id: 'q_ex', title: 'Làm bài tập Bài ' + lid, done: false, action: 'exercises' },
-    { id: 'q_write', title: 'Tập viết 3 chữ mới Bài ' + lid, done: false, action: 'writing' },
-    { id: 'q_type', title: 'Đánh máy 3 câu Bài ' + lid, done: false, action: 'typing' },
+    { id: 'q_vocab', title: 'Ôn từ vựng & Flashcard Bài ' + lid, done: false, action: 'vocab', lesson: lid },
+    { id: 'q_ex', title: 'Làm bài tập Bài ' + lid, done: false, action: 'exercises', lesson: lid },
+    { id: 'q_write', title: 'Tập viết 3 chữ mới Bài ' + lid, done: false, action: 'writing', lesson: lid },
+    { id: 'q_type', title: 'Đánh máy 3 câu Bài ' + lid, done: false, action: 'typing', lesson: lid },
     { id: 'q_rad', title: 'Chơi 1 vòng Quiz Bộ Thủ', done: false, action: 'radicals' }
   ];
+}
+
+// Ánh xạ mọi ID cũ/mới (vd: q_vocab_1 từ Widget cũ) về cùng 1 loại nhiệm vụ chuẩn
+function getQuestKind(q) {
+  if (!q) return '';
+  const a = String(q.action || '').trim();
+  if (['vocab', 'exercises', 'writing', 'typing', 'radicals'].includes(a)) return a;
+  const id = String(q.id || '');
+  if (/^q_vocab/.test(id)) return 'vocab';
+  if (/^q_ex/.test(id)) return 'exercises';
+  if (/^q_write/.test(id)) return 'writing';
+  if (/^q_type/.test(id)) return 'typing';
+  if (/^q_rad/.test(id)) return 'radicals';
+  return '';
+}
+
+function getQuestCanonicalId(kind) {
+  const map = { vocab: 'q_vocab', exercises: 'q_ex', writing: 'q_write', typing: 'q_type', radicals: 'q_rad' };
+  return map[kind] || '';
+}
+
+function getQuestLessonNum(q) {
+  if (q && Number(q.lesson) >= 1 && Number(q.lesson) <= 15) return Number(q.lesson);
+  const m = String((q && q.title) || '').match(/Bài\s+(\d+)/i);
+  if (m && Number(m[1]) >= 1 && Number(m[1]) <= 15) return Number(m[1]);
+  return Number(appState.todayLesson) || 1;
+}
+
+// Chuẩn hóa & chống nhân đôi khi đồng bộ giữa Web và Widget cũ (q_vocab_1 vs q_vocab)
+function normalizeQuestList(list, fallbackLesson) {
+  const lid = Number(fallbackLesson) || Number(appState.todayLesson) || 1;
+  const byKind = {};
+  const result = [];
+  (Array.isArray(list) ? list : []).forEach(raw => {
+    if (!raw || !raw.title) return;
+    const kind = getQuestKind(raw);
+    if (kind) {
+      const cid = getQuestCanonicalId(kind);
+      const qLesson = kind === 'radicals' ? undefined : getQuestLessonNum(raw);
+      if (byKind[kind]) {
+        byKind[kind].done = Boolean(byKind[kind].done || raw.done);
+        if (raw.manualUncheck === false) byKind[kind].manualUncheck = false;
+        return;
+      }
+      const normalized = {
+        id: cid,
+        title: raw.title,
+        done: Boolean(raw.done),
+        action: kind
+      };
+      if (qLesson) normalized.lesson = qLesson;
+      if (raw.manualUncheck) normalized.manualUncheck = true;
+      byKind[kind] = normalized;
+      result.push(normalized);
+    } else {
+      result.push(Object.assign({}, raw, { done: Boolean(raw.done) }));
+    }
+  });
+  return result.length ? result : buildDefaultQuestsForLesson(lid);
 }
 
 function ensureTodayQuests() {
@@ -2161,8 +2221,11 @@ function ensureTodayQuests() {
   if (!Array.isArray(appState.dailyQuestsByDate[k]) || !appState.dailyQuestsByDate[k].length) {
     appState.dailyQuestsByDate[k] = buildDefaultQuestsForLesson(appState.todayLesson || 1);
     saveState({ skipSync: true });
+    return appState.dailyQuestsByDate[k];
   }
-  return appState.dailyQuestsByDate[k];
+  const normalized = normalizeQuestList(appState.dailyQuestsByDate[k], appState.todayLesson || 1);
+  appState.dailyQuestsByDate[k] = normalized;
+  return normalized;
 }
 
 function ensureDailyProgress() {
@@ -2173,72 +2236,149 @@ function ensureDailyProgress() {
     p = { lesson: lid, vocabReviewed: [], exDone: [], writtenToday: [], typedToday: [], radQuizCorrect: 0 };
     appState.dailyProgressByDate[k] = p;
   }
+  if (!Array.isArray(p.vocabReviewed)) p.vocabReviewed = [];
+  if (!Array.isArray(p.exDone)) p.exDone = [];
+  if (!Array.isArray(p.writtenToday)) p.writtenToday = [];
+  if (!Array.isArray(p.typedToday)) p.typedToday = [];
+  if (typeof p.radQuizCorrect !== 'number') p.radQuizCorrect = 0;
   return p;
 }
 
-function autoCompleteQuest(qid, label) {
+// Tự đối chiếu lại nếu trước đó đã đạt đủ mốc hôm nay (kể cả từ ID cũ hoặc sau sync)
+function reconcileQuestsWithProgress() {
   const quests = ensureTodayQuests();
-  const q = quests.find(x => x.id === qid);
-  if (!q || q.done) return;
-  q.done = true;
-  addXP(15, 1);
+  const p = ensureDailyProgress();
+  const goals = {
+    vocab: Math.min(5, Math.max(1, getAllVocab().filter(w => w.hsk === 1 && w.lesson === (Number(p.lesson) || 1)).length)),
+    exercises: 2,
+    writing: 3,
+    typing: 3,
+    radicals: 5
+  };
+  const counts = {
+    vocab: p.vocabReviewed.length,
+    exercises: p.exDone.length,
+    writing: p.writtenToday.length,
+    typing: p.typedToday.length,
+    radicals: p.radQuizCorrect
+  };
+  let changed = false;
+  quests.forEach(q => {
+    const kind = getQuestKind(q);
+    if (kind && !q.done && !q.manualUncheck && counts[kind] >= goals[kind]) {
+      q.done = true;
+      changed = true;
+    }
+  });
+  if (changed) saveState({ skipSync: true });
+}
+
+function autoCompleteQuest(kindOrId, label) {
+  const kind = ['vocab', 'exercises', 'writing', 'typing', 'radicals'].includes(kindOrId)
+    ? kindOrId
+    : getQuestKind({ id: kindOrId });
+  const quests = ensureTodayQuests();
+  const targets = quests.filter(x => x.id === kindOrId || (kind && getQuestKind(x) === kind));
+  let newlyCompleted = null;
+  targets.forEach(q => {
+    if (!q.done) {
+      q.done = true;
+      q.manualUncheck = false;
+      newlyCompleted = q;
+    }
+  });
+  if (!newlyCompleted) return false;
+  const allDone = quests.every(x => x.done);
+  addXP(allDone ? 65 : 15, allDone ? 3 : 1);
   playSfx('bell');
-  showToast(`🎯 Auto-tick: "${label || q.title}" (+15 XP & +1 🎟)!`, 'success');
-  if (quests.every(x => x.done)) {
-    addXP(50, 2);
-    showToast('🎉 XONG 100% ĐƠN HÔM NAY! Thưởng thêm +50 XP & +2 🎟!', 'success');
-  }
+  showToast(
+    allDone
+      ? `🎉 Auto-tick "${label || newlyCompleted.title}" & XONG 100% ĐƠN! (+65 XP & +3 🎟)`
+      : `🎯 Auto-tick xong: "${label || newlyCompleted.title}" (+15 XP & +1 🎟)!`,
+    'success'
+  );
   saveState();
   if (currentTab === 'hub') renderHub();
+  return true;
 }
 
 function recordDailyQuestProgress(kind, refKey, lessonNum, hskLevel) {
   const p = ensureDailyProgress();
-  const lid = Number(appState.todayLesson) || 1;
-  const sameLesson = (Number(hskLevel || 1) === 1 && Number(lessonNum) === lid);
+  const quests = ensureTodayQuests();
+  const targetQ = quests.find(q => getQuestKind(q) === kind);
+  const lid = targetQ ? getQuestLessonNum(targetQ) : (Number(appState.todayLesson) || 1);
+  const sameLesson = (Number(hskLevel || 1) === 1 && Number(lessonNum || 1) === lid);
+  const res = { autoTicked: false, tag: '' };
 
-  if (kind === 'vocab' && (sameLesson || refKey === '__deck_done__')) {
+  if (kind === 'vocab') {
     if (refKey === '__deck_done__' && sameLesson) {
-      autoCompleteQuest('q_vocab', 'Ôn từ vựng & Flashcard Bài ' + lid);
-      return;
+      res.autoTicked = autoCompleteQuest('vocab', targetQ ? targetQ.title : ('Ôn từ vựng & Flashcard Bài ' + lid));
+      return res;
     }
     if (sameLesson && !p.vocabReviewed.includes(refKey)) {
       p.vocabReviewed.push(refKey);
+      const goal = Math.min(5, Math.max(1, getAllVocab().filter(w => w.hsk === 1 && w.lesson === lid).length));
+      if (p.vocabReviewed.length >= goal) {
+        res.autoTicked = autoCompleteQuest('vocab', targetQ ? targetQ.title : ('Ôn từ vựng & Flashcard Bài ' + lid));
+      } else {
+        res.tag = `🎯 Nhiệm vụ: ${p.vocabReviewed.length}/${goal}`;
+      }
       saveState();
-      if (p.vocabReviewed.length >= 5) autoCompleteQuest('q_vocab', 'Ôn từ vựng Bài ' + lid);
     }
   } else if (kind === 'exercises' && sameLesson) {
     if (!p.exDone.includes(refKey)) {
       p.exDone.push(refKey);
+      if (p.exDone.length >= 2) {
+        res.autoTicked = autoCompleteQuest('exercises', targetQ ? targetQ.title : ('Làm bài tập Bài ' + lid));
+      } else {
+        res.tag = `🎯 Nhiệm vụ: ${p.exDone.length}/2`;
+      }
       saveState();
-      if (p.exDone.length >= 2) autoCompleteQuest('q_ex', 'Làm bài tập Bài ' + lid);
     }
   } else if (kind === 'writing' && sameLesson) {
     if (!p.writtenToday.includes(refKey)) {
       p.writtenToday.push(refKey);
+      if (p.writtenToday.length >= 3) {
+        res.autoTicked = autoCompleteQuest('writing', targetQ ? targetQ.title : ('Tập viết 3 chữ mới Bài ' + lid));
+      } else {
+        res.tag = `🎯 Nhiệm vụ: ${p.writtenToday.length}/3`;
+      }
       saveState();
-      if (p.writtenToday.length >= 3) autoCompleteQuest('q_write', 'Tập viết 3 chữ Bài ' + lid);
     }
   } else if (kind === 'typing') {
     if (!p.typedToday.includes(refKey)) {
       p.typedToday.push(refKey);
+      if (p.typedToday.length >= 3) {
+        res.autoTicked = autoCompleteQuest('typing', targetQ ? targetQ.title : ('Đánh máy 3 câu Bài ' + lid));
+      } else {
+        res.tag = `🎯 Nhiệm vụ: ${p.typedToday.length}/3`;
+      }
       saveState();
-      if (p.typedToday.length >= 3) autoCompleteQuest('q_type', 'Đánh máy 3 câu');
     }
   } else if (kind === 'radicals') {
     p.radQuizCorrect = (p.radQuizCorrect || 0) + 1;
+    if (p.radQuizCorrect >= 5) {
+      res.autoTicked = autoCompleteQuest('radicals', targetQ ? targetQ.title : 'Chơi 1 vòng Quiz Bộ Thủ');
+    } else {
+      res.tag = `🎯 Nhiệm vụ: ${p.radQuizCorrect}/5`;
+    }
     saveState();
-    if (p.radQuizCorrect >= 5) autoCompleteQuest('q_rad', 'Quiz Bộ Thủ');
   }
+  return res;
 }
 
-function getQuestMiniProgressText(qid) {
+function getQuestMiniProgressText(q) {
+  const kind = typeof q === 'string' ? getQuestKind({ id: q }) : getQuestKind(q);
   const p = ensureDailyProgress();
-  if (qid === 'q_vocab') return `${Math.min(5, p.vocabReviewed.length)}/5`;
-  if (qid === 'q_ex') return `${Math.min(2, p.exDone.length)}/2`;
-  if (qid === 'q_write') return `${Math.min(3, p.writtenToday.length)}/3`;
-  if (qid === 'q_type') return `${Math.min(3, p.typedToday.length)}/3`;
-  if (qid === 'q_rad') return `${Math.min(5, p.radQuizCorrect || 0)}/5`;
+  if (kind === 'vocab') {
+    const lid = typeof q === 'object' ? getQuestLessonNum(q) : (Number(appState.todayLesson) || 1);
+    const goal = Math.min(5, Math.max(1, getAllVocab().filter(w => w.hsk === 1 && w.lesson === lid).length));
+    return `${Math.min(goal, p.vocabReviewed.length)}/${goal}`;
+  }
+  if (kind === 'exercises') return `${Math.min(2, p.exDone.length)}/2`;
+  if (kind === 'writing') return `${Math.min(3, p.writtenToday.length)}/3`;
+  if (kind === 'typing') return `${Math.min(3, p.typedToday.length)}/3`;
+  if (kind === 'radicals') return `${Math.min(5, p.radQuizCorrect || 0)}/5`;
   return '';
 }
 
@@ -2334,11 +2474,14 @@ function renderHub() {
     </button>`;
   }).join('');
 
-  const sel = document.getElementById('today-lesson-select');
-  sel.innerHTML = LESSONS_META.filter(l => l.hsk === 1).map(l =>
-    `<option value="${l.lesson}" ${Number(appState.todayLesson)===l.lesson?'selected':''}>Bài ${l.lesson}: ${escapeHtml(l.title)}</option>`
-  ).join('');
+  const todaySel = document.getElementById('today-lesson-select');
+  if (todaySel) {
+    todaySel.innerHTML = LESSONS_META.filter(l => l.hsk === 1).map(l =>
+      `<option value="${l.lesson}" ${Number(appState.todayLesson)===l.lesson?'selected':''}>Bài ${l.lesson}: ${escapeHtml(l.title.split(' (')[0])}</option>`
+    ).join('');
+  }
 
+  reconcileQuestsWithProgress();
   const quests = ensureTodayQuests();
   const doneCnt = quests.filter(q => q.done).length;
   const pct = Math.round((doneCnt / Math.max(1, quests.length)) * 100);
@@ -2347,16 +2490,20 @@ function renderHub() {
   document.getElementById('quest-progress-bar').style.width = pct + '%';
 
   document.getElementById('daily-quest-list').innerHTML = quests.map(q => {
-    const mp = !q.done ? getQuestMiniProgressText(q.id) : '';
+    const kind = getQuestKind(q);
+    const qLesson = getQuestLessonNum(q);
+    const mp = !q.done ? getQuestMiniProgressText(q) : '';
+    const safeId = escapeHtml(q.id);
+    const safeAction = escapeHtml(kind || q.action || '');
     return `<div class="quest-item ${q.done?'done':''}">
-      <div style="display:flex;align-items:center;gap:9px;flex:1;cursor:pointer;min-width:0" onclick="toggleDailyQuest('${q.id}')">
-        <div class="quest-check">${q.done?'✓':''}</div>
+      <div class="quest-check" style="cursor:pointer" onclick="toggleDailyQuest('${safeId}')" title="Tick hoàn thành / bỏ tick">${q.done?'✓':''}</div>
+      <div style="flex:1;cursor:pointer;min-width:0;padding:2px 0" onclick="${safeAction ? `runQuestAction('${safeAction}', ${qLesson})` : `toggleDailyQuest('${safeId}')`}" title="${safeAction ? 'Chạm để mở thẳng Bài ' + qLesson : 'Chạm để tick'}">
         <span style="font-size:12.5px;font-weight:700;${q.done?'text-decoration:line-through;color:var(--muted)':''}">${escapeHtml(q.title)}</span>
       </div>
       <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
         ${mp ? `<span class="quest-mini-prog">${mp}</span>` : ''}
-        ${q.action ? `<button class="btn-soft" style="padding:4px 8px;font-size:11px;background:#fff" onclick="runQuestAction('${q.action}')">Đi ›</button>` : ''}
-        <button style="border:none;background:none;color:var(--muted);font-size:12px;padding:2px 4px" onclick="removeQuestItem('${q.id}')">✕</button>
+        ${safeAction ? `<button class="btn-soft" style="padding:4px 8px;font-size:11px;background:#fff" onclick="runQuestAction('${safeAction}', ${qLesson})">Đi ›</button>` : ''}
+        <button style="border:none;background:none;color:var(--muted);font-size:12px;padding:2px 4px" onclick="removeQuestItem('${safeId}')">✕</button>
       </div>
     </div>`;
   }).join('');
@@ -2425,10 +2572,11 @@ function toggleDailyQuest(qid) {
   const quests = ensureTodayQuests();
   const q = quests.find(x => x.id === qid); if (!q) return;
   q.done = !q.done;
+  q.manualUncheck = !q.done;
   if (q.done) {
-    addXP(15, 1); playSfx('ok');
-    showToast('✅ Hoàn thành nhiệm vụ! +15 XP & +1 🎟', 'success');
-    if (quests.every(x => x.done)) { addXP(50, 2); showToast('🎉 XONG 100% ĐƠN HÔM NAY! +50 XP & +2 🎟!', 'success'); }
+    const allDone = quests.every(x => x.done);
+    addXP(allDone ? 65 : 15, allDone ? 3 : 1); playSfx('ok');
+    showToast(allDone ? '🎉 XONG 100% ĐƠN HÔM NAY! +65 XP & +3 🎟!' : '✅ Hoàn thành nhiệm vụ! +15 XP & +1 🎟', 'success');
   }
   saveState(); renderHub();
 }
@@ -2443,33 +2591,62 @@ function removeQuestItem(qid) {
   appState.dailyQuestsByDate[k] = ensureTodayQuests().filter(x => x.id !== qid);
   saveState(); renderHub();
 }
-function runQuestAction(action) {
-  const todayL = Number(appState.todayLesson) || 1;
+function runQuestAction(action, targetLesson) {
+  if (!action) return;
+  const lid = Math.min(15, Math.max(1, Number(targetLesson) || Number(appState.todayLesson) || 1));
+
+  // Luôn chuẩn hóa HSK về 1 trước khi đổ dropdown bài giảng để không bao giờ trượt lựa chọn
+  if (action !== 'radicals') {
+    currentHsk = '1';
+    ['sidebar-hsk-select','mobile-hsk-select','write-hsk-select','type-hsk-select'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '1';
+    });
+  }
+
   if (action === 'vocab') {
     clearTimeout(window._fcAutoNextTimer);
-    onlyWeakVocab = false; flashcardIdx = 0;
-    const srch = document.getElementById('vocab-search'); if (srch) srch.value = '';
-    setHskFilter('1');
-    switchTab('vocab');
+    onlyWeakVocab = false;
+    const wb = document.getElementById('btn-only-weak');
+    if (wb) wb.classList.remove('active');
+    const srch = document.getElementById('vocab-search');
+    if (srch) srch.value = '';
     vocabFilterMode = 'lesson';
     document.getElementById('vf-lesson').classList.add('active');
     document.getElementById('vf-topic').classList.remove('active');
     populateVocabFilterSelect();
-    document.getElementById('vocab-lesson-select').value = '1:' + todayL;
-    renderVocab();
+    const sel = document.getElementById('vocab-lesson-select');
+    if (sel) sel.value = '1:' + lid;
+    flashcardIdx = 0;
+    filteredVocab = computeFilteredVocab();
+    switchTab('vocab');
   } else if (action === 'exercises') {
-    currentExLesson = todayL; switchTab('exercises');
+    currentExLesson = lid;
+    switchTab('exercises');
   } else if (action === 'writing') {
-    switchTab('writing');
+    writeScope = 'all';
+    const sa = document.getElementById('write-scope-all');
+    const sw = document.getElementById('write-scope-weak');
+    if (sa) sa.classList.add('active');
+    if (sw) sw.classList.remove('active');
+    const ws = document.getElementById('write-search');
+    if (ws) ws.value = '';
+    populateWriteLessonSelect();
     const sel = document.getElementById('write-lesson-select');
-    if (sel) { sel.value = '1:' + todayL; renderWritingWordList(); pickFirstWriteWord(); }
+    if (sel) sel.value = '1:' + lid;
+    currentWritePool = getWritingPool();
+    selectedWriteWord = currentWritePool.length ? currentWritePool[0] : null;
+    selectedCharIdx = 0;
+    switchTab('writing');
   } else if (action === 'typing') {
-    switchTab('typing');
+    populateTypingLessonSelect();
     const sel = document.getElementById('type-lesson-select');
-    if (sel) { sel.value = '1:' + todayL; loadTypingPool(); }
+    if (sel) sel.value = '1:' + lid;
+    switchTab('typing');
   } else if (action === 'radicals') {
+    radQuizOpen = true;
+    radQuizScore = 0;
     switchTab('radicals');
-    if (!radQuizOpen) toggleRadicalQuiz();
   }
 }
 
@@ -3034,11 +3211,11 @@ function answerFlashcardIdx(oi, btn) {
     fb.dataset.solved = cur.hz;
     btn.classList.add('correct');
     fb.style.background = '#ECFDF3'; fb.style.color = '#0B5523'; fb.style.border = '1.5px solid #137A36';
-    fb.textContent = '✅ Chính xác! +5 XP';
     if (!appState.mastered.includes(cur.hz)) appState.mastered.push(cur.hz);
     appState.weak = appState.weak.filter(x => String(x).trim() !== String(cur.hz).trim());
     addXP(5, 0); playSfx('ok'); speakText(cur.hz);
-    recordDailyQuestProgress('vocab', cur.hz, cur.lesson, cur.hsk);
+    const prog = recordDailyQuestProgress('vocab', cur.hz, cur.lesson, cur.hsk);
+    fb.textContent = '✅ Chính xác! +5 XP' + (prog && prog.tag ? ' · ' + prog.tag : (prog && prog.autoTicked ? ' · Đã tick nhiệm vụ hôm nay!' : ''));
     if (flashcardIdx === filteredVocab.length - 1) {
       if (!onlyWeakVocab) recordDailyQuestProgress('vocab', '__deck_done__', cur.lesson, cur.hsk);
       fb.textContent = onlyWeakVocab
@@ -3106,6 +3283,10 @@ function renderExercises() {
   document.getElementById('ex-lesson-pills').innerHTML = LESSONS_META.filter(l => l.hsk === 1).map(l =>
     `<button class="lesson-pill ${currentExLesson===l.lesson?'active':''}" onclick="currentExLesson=${l.lesson};renderExercises()">Bài ${l.lesson}</button>`
   ).join('');
+  const activePill = document.querySelector('#ex-lesson-pills .lesson-pill.active');
+  if (activePill && activePill.scrollIntoView) {
+    setTimeout(() => activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }), 40);
+  }
   const meta = LESSONS_META.find(l => l.hsk === 1 && l.lesson === currentExLesson) || LESSONS_META[0];
   const ex = EXERCISES_DATA[currentExLesson] || EXERCISES_DATA[1];
 
@@ -3146,239 +3327,309 @@ function renderExercises() {
 }
 function checkMcq(btn, idx, pick) {
   const m = (EXERCISES_DATA[currentExLesson] || {}).mcq[idx]; if (!m) return;
-  btn.parentElement.querySelectorAll('.mcq-opt').forEach((b, i) => {
-    b.disabled = true;
-    if (i === m.ans) b.classList.add('ok');
-    else if (i === pick) b.classList.add('no');
-  });
-  document.getElementById('mcq-exp-' + idx).textContent = (pick === m.ans ? '✅ Đúng rồi! ' : '❌ Chưa đúng. ') + m.exp;
+  const expEl = document.getElementById('mcq-exp-' + idx);
   if (pick === m.ans) {
+    btn.parentElement.querySelectorAll('.mcq-opt').forEach((b, i) => {
+      b.disabled = true;
+      if (i === m.ans) b.classList.add('ok');
+    });
+    expEl.style.color = 'var(--green)';
+    const prog = recordDailyQuestProgress('exercises', 'mcq_' + currentExLesson + '_' + idx, currentExLesson, 1);
+    expEl.textContent = '✅ Đúng rồi! ' + m.exp + (prog && prog.tag ? ' (' + prog.tag + ')' : '');
     addXP(8, 0); playSfx('ok');
-    recordDailyQuestProgress('exercises', 'mcq_' + currentExLesson + '_' + idx, currentExLesson, 1);
-  } else playSfx('err');
+  } else {
+    // Chỉ khóa đáp án vừa bấm sai để học viên có thể thử lại và hoàn thành task
+    btn.disabled = true;
+    btn.classList.add('no');
+    expEl.style.color = 'var(--red)';
+    expEl.textContent = '❌ Chưa đúng — hãy thử chọn đáp án khác nhé!';
+    playSfx('err');
+  }
 }
+
 function pickOrderWord(btn, idx, wi) {
   const o = (EXERCISES_DATA[currentExLesson] || {}).order[idx];
   if (!o || btn.classList.contains('used')) return;
+  const word = o.words[wi];
   btn.classList.add('used');
   const tray = document.getElementById('ord-tray-' + idx);
+  if (!tray) return;
   const chip = document.createElement('span');
-  chip.className = 'word-chip zh'; chip.style.background = '#fff'; chip.textContent = o.words[wi];
-  chip.onclick = () => { tray.removeChild(chip); btn.classList.remove('used'); };
+  chip.className = 'word-chip zh';
+  chip.style.background = '#fff';
+  chip.style.cursor = 'pointer';
+  chip.textContent = word;
+  chip.onclick = function() {
+    tray.removeChild(chip);
+    btn.classList.remove('used');
+  };
   tray.appendChild(chip);
 }
+
 function resetOrder(idx) {
-  document.getElementById('ord-tray-' + idx).innerHTML = '';
+  const tray = document.getElementById('ord-tray-' + idx);
+  if (tray) tray.innerHTML = '';
   document.querySelectorAll('#ord-bank-' + idx + ' .word-chip').forEach(b => b.classList.remove('used'));
-  document.getElementById('ord-res-' + idx).textContent = '';
+  const res = document.getElementById('ord-res-' + idx);
+  if (res) res.textContent = '';
 }
+
 function checkOrder(idx) {
   const o = (EXERCISES_DATA[currentExLesson] || {}).order[idx]; if (!o) return;
   const built = Array.from(document.querySelectorAll('#ord-tray-' + idx + ' .word-chip')).map(e => e.textContent).join('');
   const res = document.getElementById('ord-res-' + idx);
   if (built === o.ans) {
-    res.style.color = '#137A36'; res.textContent = '✅ Chuẩn 100%! (+10 XP)';
+    const prog = recordDailyQuestProgress('exercises', 'ord_' + currentExLesson + '_' + idx, currentExLesson, 1);
+    res.style.color = '#137A36';
+    res.textContent = '✅ Chuẩn 100%! (+10 XP)' + (prog && prog.tag ? ' · ' + prog.tag : '');
     speakText(o.ans); addXP(10, 0); playSfx('ok');
-    recordDailyQuestProgress('exercises', 'ord_' + currentExLesson + '_' + idx, currentExLesson, 1);
   } else {
-    res.style.color = '#E52320'; res.textContent = '❌ Chưa đúng! Đáp án: ' + o.ans; playSfx('err');
+    res.style.color = '#E52320';
+    res.textContent = '❌ Chưa đúng! Đáp án: ' + o.ans;
+    playSfx('err');
   }
 }
+
 function jumpWriteSingleChar(ch) {
-  const f = getAllVocab().find(w => w.hz.includes(ch));
-  selectedWriteWord = f || { id: 'ch_' + ch, hsk: 1, lesson: currentExLesson, hz: ch, py: '', vi: 'Chữ tập viết Bài ' + currentExLesson, tip: '' };
-  selectedCharIdx = Math.max(0, selectedWriteWord.hz.indexOf(ch));
+  const found = getAllVocab().find(w => w.hz.includes(ch));
+  selectedWriteWord = found || { id: 'c_' + ch, hsk: 1, lesson: currentExLesson, hz: ch, py: '', vi: 'Chữ tập viết Bài ' + currentExLesson, topic: '', tip: '', ex: '' };
+  const cjk = Array.from(selectedWriteWord.hz).filter(c => /[\u4e00-\u9fff]/.test(c));
+  selectedCharIdx = Math.max(0, cjk.indexOf(ch));
   switchTab('writing');
 }
 
 // =========================================================================
-// 8. PHÒNG LUYỆN VIẾT (TẬP TÔ / TỰ VIẾT / VIỆT→HÁN CHẤM TỰ ĐỘNG / TỰ DO)
+// 8. PHÒNG LUYỆN VIẾT (TẬP TÔ / TỰ VIẾT / VIỆT→HÁN / TỰ DO + CHẤM TỰ ĐỘNG)
 // =========================================================================
 function populateWriteLessonSelect() {
   const sel = document.getElementById('write-lesson-select'); if (!sel) return;
   const prev = sel.value;
   const scoped = getAllVocab().filter(w => currentHsk === 'all' || String(w.hsk) === currentHsk);
   const seen = new Set();
-  const list = [];
-  scoped.forEach(w => { const k = `${w.hsk}:${w.lesson}`; if (!seen.has(k)) { seen.add(k); list.push({ hsk: w.hsk, lesson: w.lesson, key: k }); } });
-  list.sort((a, b) => a.hsk - b.hsk || a.lesson - b.lesson);
-  sel.innerHTML = `<option value="all">Tất cả bài (${currentHsk==='all'?'All':'HSK '+currentHsk})</option>` + list.map(it => {
-    const m = LESSONS_META.find(x => x.hsk === it.hsk && x.lesson === it.lesson);
-    return `<option value="${it.key}">${it.hsk===1?'Bài '+it.lesson+': '+(m?m.title:''):'HSK '+it.hsk+' · Bài '+it.lesson}</option>`;
+  const keys = [];
+  scoped.forEach(w => {
+    const k = `${w.hsk}:${w.lesson}`;
+    if (!seen.has(k)) { seen.add(k); keys.push({ hsk: w.hsk, lesson: w.lesson, key: k }); }
+  });
+  keys.sort((a, b) => a.hsk - b.hsk || a.lesson - b.lesson);
+  sel.innerHTML = `<option value="all">Tất cả bài (${scoped.length} từ)</option>` + keys.map(it => {
+    const meta = LESSONS_META.find(m => m.hsk === it.hsk && m.lesson === it.lesson);
+    const label = it.hsk === 1 ? `Bài ${it.lesson}: ${meta ? meta.title : ''}` : `HSK ${it.hsk} · Bài ${it.lesson}`;
+    return `<option value="${it.key}">${escapeHtml(label)}</option>`;
   }).join('');
   if (Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
 }
 
-function getWritingPool() {
-  const selEl = document.getElementById('write-lesson-select');
-  const lf = (selEl && selEl.value) ? selEl.value : 'all';
-  const q = (document.getElementById('write-search').value || '').trim().toLowerCase();
-  const weakSet = new Set((appState.weak || []).map(x => String(x || '').trim()));
-  return getAllVocab().filter(w => {
-    if (currentHsk !== 'all' && String(w.hsk) !== currentHsk) return false;
-    if (writeScope === 'weak') {
-      if (!weakSet.has(String(w.hz || '').trim())) return false;
-    } else if (lf !== 'all' && `${w.hsk}:${w.lesson}` !== lf) return false;
-    if (q && !(w.hz.includes(q) || (w.py||'').toLowerCase().includes(q) || (w.vi||'').toLowerCase().includes(q))) return false;
-    return true;
-  });
-}
-
-let currentWritePool = [];
-function renderWritingWordList() {
-  currentWritePool = getWritingPool();
-  document.getElementById('write-weak-cnt').textContent = appState.weak.length;
-  const box = document.getElementById('writing-word-list');
-  if (!currentWritePool.length) {
-    box.innerHTML = `<div style="text-align:center;padding:20px;font-size:12.5px;color:var(--muted)">${writeScope==='weak'?'🎉 Chưa có từ nào trong kho Chưa nhớ!':'Không có từ nào phù hợp.'}</div>`;
-    return;
-  }
-  const hideZh = writeMode === 'vi2zh';
-  box.innerHTML = currentWritePool.map((w, i) => {
-    const active = selectedWriteWord && selectedWriteWord.hz === w.hz;
-    const isWeak = appState.weak.includes(w.hz);
-    const chars = Array.from(w.hz).filter(c => /[\u4e00-\u9fff]/.test(c));
-    const isDone = chars.length > 0 && chars.every(c => appState.written.includes(c));
-    const mark = isWeak
-      ? `<span class="w-mark-weak" title="Chưa nhớ">✕</span>`
-      : (isDone ? `<span class="w-mark-ok" title="Đã viết">✓</span>` : '');
-    return `<button class="w-row ${active?'active':''}" onclick="selectWriteWordIdx(${i})">
-      <div style="min-width:0;overflow:hidden">
-        ${hideZh
-          ? `<div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(w.vi)}</div>`
-          : `<div style="display:flex;align-items:baseline;gap:6px"><span class="zh" style="font-size:18px;font-weight:900">${escapeHtml(w.hz)}</span><span style="font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(w.vi)}</span></div>`}
-      </div>
-      ${mark}
-    </button>`;
-  }).join('');
-}
-
-function selectWriteWordIdx(i) {
-  const w = currentWritePool[i]; if (!w) return;
-  selectedWriteWord = w; selectedCharIdx = 0;
-  renderWritingWordList(); initWritingStage();
-}
-function pickFirstWriteWord() {
-  if (!currentWritePool.length) currentWritePool = getWritingPool();
-  if (currentWritePool.length) { selectedWriteWord = currentWritePool[0]; selectedCharIdx = 0; renderWritingWordList(); initWritingStage(); }
-}
-function pickRandomWriteWord() {
-  currentWritePool = getWritingPool();
-  if (!currentWritePool.length) { showToast('Kho từ hiện trống!'); return; }
-  selectedWriteWord = currentWritePool[Math.floor(Math.random() * currentWritePool.length)];
-  selectedCharIdx = 0; renderWritingWordList(); initWritingStage();
-}
 function setWriteMode(m) {
   writeMode = m;
-  ['trace','quiz','vi2zh','free'].forEach(k => document.getElementById('wm-' + k).classList.toggle('active', k === m));
-  renderWritingWordList(); initWritingStage();
+  ['trace', 'quiz', 'vi2zh', 'free'].forEach(k => {
+    const btn = document.getElementById('wm-' + k);
+    if (btn) btn.classList.toggle('active', k === m);
+  });
+  renderWritingWordList();
+  initWritingStage();
 }
+
 function setWriteScope(sc) {
   writeScope = sc;
   document.getElementById('write-scope-all').classList.toggle('active', sc === 'all');
   document.getElementById('write-scope-weak').classList.toggle('active', sc === 'weak');
   renderWritingWordList();
-  if (currentWritePool.length && !currentWritePool.some(w => selectedWriteWord && w.hz === selectedWriteWord.hz)) {
-    selectedWriteWord = currentWritePool[0]; selectedCharIdx = 0; initWritingStage();
+}
+
+function getWritingPool() {
+  const sel = document.getElementById('write-lesson-select');
+  const lf = (sel && sel.value) ? sel.value : 'all';
+  const srch = document.getElementById('write-search');
+  const q = (srch && srch.value ? srch.value : '').trim().toLowerCase();
+  const weakSet = new Set((appState.weak || []).map(x => String(x || '').trim()));
+  return getAllVocab().filter(w => {
+    if (currentHsk !== 'all' && String(w.hsk) !== currentHsk) return false;
+    if (writeScope === 'weak' && !weakSet.has(String(w.hz || '').trim())) return false;
+    if (lf !== 'all' && `${w.hsk}:${w.lesson}` !== lf) return false;
+    if (q && !(w.hz.includes(q) || (w.py || '').toLowerCase().includes(q) || (w.vi || '').toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+function pickFirstWriteWord() {
+  currentWritePool = getWritingPool();
+  if (currentWritePool.length) {
+    selectedWriteWord = currentWritePool[0];
+    selectedCharIdx = 0;
+  } else {
+    selectedWriteWord = null;
   }
+  initWritingStage();
+}
+
+function pickRandomWriteWord() {
+  currentWritePool = getWritingPool();
+  if (!currentWritePool.length) {
+    showToast('📌 Không có từ nào trong bộ lọc hiện tại!', 'warn');
+    return;
+  }
+  selectedWriteWord = currentWritePool[Math.floor(Math.random() * currentWritePool.length)];
+  selectedCharIdx = 0;
+  renderWritingWordList();
+  initWritingStage();
+}
+
+function renderWritingWordList() {
+  currentWritePool = getWritingPool();
+  const box = document.getElementById('writing-word-list');
+  if (!box) return;
+  if (!currentWritePool.length) {
+    box.innerHTML = `<div style="text-align:center;padding:20px;font-size:12.5px;color:var(--muted)">${writeScope === 'weak' ? '🎉 Tuyệt vời! Không còn từ nào trong kho Chưa nhớ.' : 'Không có từ nào phù hợp bộ lọc.'}</div>`;
+    return;
+  }
+  const weakSet = new Set((appState.weak || []).map(x => String(x || '').trim()));
+  const hideZh = writeMode === 'vi2zh';
+  box.innerHTML = currentWritePool.map((w, idx) => {
+    const active = selectedWriteWord && selectedWriteWord.hz === w.hz && selectedWriteWord.lesson === w.lesson;
+    const isWeak = weakSet.has(String(w.hz || '').trim());
+    const cjk = Array.from(w.hz).filter(c => /[\u4e00-\u9fff]/.test(c));
+    const isDone = cjk.length > 0 && cjk.every(c => appState.written.includes(c));
+    const marker = isWeak
+      ? '<span class="w-mark-weak" title="Chưa nhớ">✕</span>'
+      : (isDone ? '<span class="w-mark-ok" title="Đã viết">✓</span>' : '');
+    return `<button class="w-row ${active ? 'active' : ''}" onclick="selectWriteWordByIdx(${idx})">
+      <div style="min-width:0">
+        ${hideZh
+          ? `<div style="font-size:13px;font-weight:800;color:var(--ink)">${escapeHtml(w.vi)}</div>`
+          : `<div style="display:flex;align-items:baseline;gap:6px"><strong class="zh" style="font-size:17px">${escapeHtml(w.hz)}</strong><span style="font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(w.vi)}</span></div>`
+        }
+      </div>
+      ${marker}
+    </button>`;
+  }).join('');
+}
+
+function selectWriteWordByIdx(idx) {
+  const w = currentWritePool[idx];
+  if (!w) return;
+  selectedWriteWord = w;
+  selectedCharIdx = 0;
+  renderWritingWordList();
+  initWritingStage();
 }
 
 function initWritingStage() {
-  if (!selectedWriteWord) { pickFirstWriteWord(); return; }
+  if (!selectedWriteWord) {
+    currentWritePool = getWritingPool();
+    if (!currentWritePool.length) {
+      document.getElementById('write-prompt-box').innerHTML = '<div style="font-size:13px;color:var(--muted)">Chọn một bài học hoặc bỏ lọc để bắt đầu tập viết.</div>';
+      document.getElementById('write-char-tabs').innerHTML = '';
+      document.getElementById('hw-target').innerHTML = '';
+      clearFreeCanvas();
+      return;
+    }
+    selectedWriteWord = currentWritePool[0];
+    selectedCharIdx = 0;
+  }
   const w = selectedWriteWord;
   const chars = Array.from(w.hz).filter(c => /[\u4e00-\u9fff]/.test(c));
   if (!chars.length) return;
-  if (selectedCharIdx >= chars.length) selectedCharIdx = 0;
+  if (selectedCharIdx >= chars.length || selectedCharIdx < 0) selectedCharIdx = 0;
   const ch = chars[selectedCharIdx];
 
   document.getElementById('write-lesson-tag').textContent = `HSK ${w.hsk} · BÀI ${w.lesson}`;
 
-  // CHỈ HIỆN NÚT 📌 CHƯA NHỚ DUY NHẤT Ở CHẾ ĐỘ VIỆT → HÁN!
+  // Chỉ hiện nút "📌 Chưa nhớ" duy nhất ở chế độ Việt → Hán
   const weakBtnTop = document.getElementById('btn-write-weak-top');
   const isWeak = appState.weak.includes(w.hz);
-  if (writeMode === 'vi2zh') {
-    weakBtnTop.classList.remove('hidden');
+  if (weakBtnTop) {
+    weakBtnTop.classList.toggle('hidden', writeMode !== 'vi2zh');
     weakBtnTop.textContent = isWeak ? '✕ Đang ôn' : '📌 Chưa nhớ';
-    weakBtnTop.style.background = isWeak ? '#E52320' : '#FFF1F2';
-    weakBtnTop.style.color = isWeak ? '#FFFFFF' : '#E52320';
-  } else {
-    weakBtnTop.classList.add('hidden');
+    weakBtnTop.style.background = isWeak ? '#FEE2E2' : '#FFF1F2';
   }
 
-  // Ở chế độ Việt → Hán: CĂN NGHĨA TIẾNG VIỆT TO RÕ Ở CHÍNH GIỮA
-  const pBox = document.getElementById('write-prompt-box');
+  // Nghĩa tiếng Việt căn to rõ ở chính giữa trong chế độ Việt → Hán
+  const promptBox = document.getElementById('write-prompt-box');
   if (writeMode === 'vi2zh') {
-    pBox.innerHTML = `<div style="font-size:11px;font-weight:900;color:var(--red);letter-spacing:0.4px">VIẾT CHỮ HÁN CHO NGHĨA SAU</div>
-      <div style="font-size:24px;font-weight:900;color:var(--ink);margin:4px 0 2px">${escapeHtml(w.vi)}</div>
-      <div style="font-size:11.5px;color:var(--muted);font-weight:700">Gồm ${chars.length} chữ · Ô số ${selectedCharIdx + 1}/${chars.length}</div>`;
+    promptBox.innerHTML = `<div style="font-size:11px;font-weight:900;color:var(--cobalt);letter-spacing:0.4px">NHÌN NGHĨA TIẾNG VIỆT &amp; VIẾT CHỮ HÁN</div>
+      <div style="font-size:21px;font-weight:900;color:var(--ink);margin-top:4px;line-height:1.25">${escapeHtml(w.vi)}</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:2px">Ô chữ ${selectedCharIdx + 1} / ${chars.length}</div>`;
   } else {
-    pBox.innerHTML = `<div style="display:flex;align-items:baseline;justify-content:center;gap:8px;flex-wrap:wrap">
+    promptBox.innerHTML = `<div style="display:flex;justify-content:center;align-items:baseline;gap:8px;flex-wrap:wrap">
         <span class="zh" style="font-size:28px;font-weight:900">${escapeHtml(w.hz)}</span>
         <span style="font-size:15px;font-weight:800;color:var(--red)">${escapeHtml(w.py)}</span>
       </div>
-      <div style="font-size:13.5px;font-weight:700;color:var(--muted)">${escapeHtml(w.vi)}</div>`;
+      <div style="font-size:13px;font-weight:700;color:var(--muted);margin-top:2px">${escapeHtml(w.vi)}</div>`;
   }
 
   document.getElementById('write-char-tabs').innerHTML = chars.map((c, idx) =>
-    `<button class="char-tab ${idx===selectedCharIdx?'active':''} zh" onclick="selectedCharIdx=${idx};initWritingStage()">${writeMode==='vi2zh' ? (idx + 1) : c}</button>`
+    `<button class="char-tab ${idx === selectedCharIdx ? 'active' : ''} zh" onclick="selectedCharIdx=${idx};initWritingStage()">${writeMode === 'vi2zh' ? (idx + 1) : c}</button>`
   ).join('');
 
-  const isFree = (writeMode === 'free' || writeMode === 'vi2zh');
-  document.getElementById('hw-controls').classList.toggle('hidden', isFree);
-  document.getElementById('free-controls').classList.toggle('hidden', !isFree);
-  document.getElementById('vi2zh-hint-bar').classList.toggle('hidden', writeMode !== 'vi2zh');
-  document.getElementById('free-canvas').classList.toggle('hidden', !isFree);
-  document.getElementById('vi2zh-hint-text').textContent = '';
-  document.getElementById('write-eval-box').classList.add('hidden');
-  document.getElementById('write-feedback').textContent = isFree
-    ? (writeMode === 'vi2zh' ? 'Nhìn nghĩa tiếng Việt & viết tay vào ô Mễ Tự Cách!' : 'Bảng tự do — tự do viết nét chữ của bạn!')
-    : 'Viết đúng thứ tự nét vào ô Mễ Tự Cách!';
-
   compareVisible = false;
-  const ov = document.getElementById('compare-overlay');
-  ov.classList.add('hidden'); ov.textContent = ch;
+  const overlay = document.getElementById('compare-overlay');
+  overlay.classList.add('hidden');
+  overlay.textContent = ch;
 
-  const size = document.getElementById('mizi-stage').clientWidth || 276;
-  const fc = document.getElementById('free-canvas');
-  fc.width = size; fc.height = size;
-  clearFreeCanvas();
+  const evalBox = document.getElementById('write-eval-box');
+  evalBox.classList.add('hidden');
+  evalBox.className = 'write-eval-box hidden';
+  evalBox.textContent = '';
+
+  const hintText = document.getElementById('vi2zh-hint-text');
+  if (hintText) hintText.textContent = '';
+
+  const isFreehand = (writeMode === 'vi2zh' || writeMode === 'free');
+  document.getElementById('hw-controls').classList.toggle('hidden', isFreehand);
+  document.getElementById('free-controls').classList.toggle('hidden', !isFreehand);
+  document.getElementById('vi2zh-hint-bar').classList.toggle('hidden', writeMode !== 'vi2zh');
+  document.getElementById('free-canvas').classList.toggle('hidden', !isFreehand);
   document.getElementById('hw-target').innerHTML = '';
 
-  if (!isFree && window.HanziWriter) {
-    try {
-      hwInstance = HanziWriter.create('hw-target', ch, {
-        width: size, height: size, padding: 14,
-        showOutline: writeMode === 'trace',
-        showCharacter: false,
-        strokeColor: '#161616', outlineColor: '#D1D5DB',
-        drawingColor: '#E52320', drawingWidth: 16
-      });
-      hwInstance.quiz({
-        onComplete: () => {
-          document.getElementById('write-feedback').textContent = '🎉 Chuẩn nét 100%! (+5 XP)';
-          markCharWrittenAndProgress(ch, w);
-          playSfx('ok'); speakText(ch);
-        }
-      });
-      // Tải trước số nét để chấm chuẩn khi chuyển sang Việt→Hán
-      HanziWriter.loadCharacterData(ch).then(d => { if (d && d.strokes) charStrokeCountCache[ch] = d.strokes.length; }).catch(() => {});
-    } catch (e) {
-      document.getElementById('write-feedback').textContent = 'Không tải được dữ liệu nét mẫu — thử dùng tab Tự do nhé!';
+  const stage = document.getElementById('mizi-stage');
+  const stageSize = (stage && stage.clientWidth) ? stage.clientWidth : 276;
+  const fc = document.getElementById('free-canvas');
+  fc.width = stageSize; fc.height = stageSize;
+  clearFreeCanvas();
+
+  const fb = document.getElementById('write-feedback');
+  if (isFreehand) {
+    fb.textContent = writeMode === 'vi2zh'
+      ? 'Nhìn nghĩa tiếng Việt & viết tay vào ô, xong bấm "Đối chiếu & Chấm"!'
+      : 'Bảng trắng tự do — viết tay nét của chính bạn, bấm "Mẫu" để đối chiếu.';
+    hwInstance = null;
+  } else {
+    fb.textContent = writeMode === 'trace'
+      ? 'Tô theo nét mờ đúng thứ tự trong ô Mễ Tự Cách!'
+      : 'Viết đúng thứ tự nét không cần mẫu mờ!';
+    if (window.HanziWriter) {
+      try {
+        hwInstance = HanziWriter.create('hw-target', ch, {
+          width: stageSize, height: stageSize, padding: 14,
+          showOutline: writeMode === 'trace',
+          showCharacter: false,
+          strokeColor: '#161616',
+          outlineColor: '#D6D3D1',
+          drawingColor: '#E52320',
+          drawingWidth: 16
+        });
+        hwInstance.quiz({
+          onComplete: function() {
+            playSfx('ok');
+            speakText(ch);
+            fb.textContent = `🎉 Chuẩn thứ tự nét "${ch}"! (+5 XP)`;
+            markCharWrittenAndProgress(ch, w);
+          }
+        });
+      } catch (e) {
+        fb.textContent = 'Không tải được dữ liệu nét chữ trực tuyến (thử chế độ Tự do nhé).';
+      }
     }
-  } else if (window.HanziWriter) {
-    HanziWriter.loadCharacterData(ch).then(d => { if (d && d.strokes) charStrokeCountCache[ch] = d.strokes.length; }).catch(() => {});
   }
 }
 
-function markCharWrittenAndProgress(ch, w) {
-  if (!appState.written.includes(ch)) appState.written.push(ch);
-  addXP(5, 0);
-  recordDailyQuestProgress('writing', ch, w.lesson, w.hsk);
-  renderWritingWordList();
+function animateCurrentChar() {
+  if (hwInstance && typeof hwInstance.animateCharacter === 'function') hwInstance.animateCharacter();
 }
-function animateCurrentChar() { if (hwInstance) hwInstance.animateCharacter(); }
 function resetCurrentChar() { initWritingStage(); }
 function speakWriteWord() { if (selectedWriteWord) speakText(selectedWriteWord.hz); }
+
 function toggleWeakWriteWord() {
   if (!selectedWriteWord) return;
   const hz = selectedWriteWord.hz;
@@ -3387,17 +3638,19 @@ function toggleWeakWriteWord() {
     showToast(`Đã gỡ "${hz}" khỏi kho Chưa nhớ.`);
   } else {
     appState.weak.push(hz);
-    showToast(`📌 Đã đánh dấu ✕ "${hz}" vào kho Chưa nhớ!`, 'warn');
+    showToast(`📌 Đã lưu "${hz}" vào kho Chưa nhớ (dấu ✕ đỏ)!`);
   }
   saveState(); updateGlobalStats(); renderWritingWordList(); initWritingStage();
 }
-function nextWriteWord() {
-  if (!currentWritePool.length) currentWritePool = getWritingPool();
-  if (!currentWritePool.length) return;
-  const i = currentWritePool.findIndex(w => selectedWriteWord && w.hz === selectedWriteWord.hz);
-  selectedWriteWord = currentWritePool[(i + 1) % currentWritePool.length];
-  selectedCharIdx = 0; renderWritingWordList(); initWritingStage();
+
+function markCharWrittenAndProgress(ch, w) {
+  if (!appState.written.includes(ch)) appState.written.push(ch);
+  addXP(5, 0);
+  const prog = recordDailyQuestProgress('writing', ch, w.lesson, w.hsk);
+  if (prog && prog.tag) showToast(`✓ Đã viết "${ch}" (+5 XP) · ${prog.tag}`, 'success');
+  renderWritingWordList();
 }
+
 function confirmWriteSuccess() {
   if (!selectedWriteWord) return;
   const w = selectedWriteWord;
@@ -3407,173 +3660,253 @@ function confirmWriteSuccess() {
   if (selectedCharIdx < chars.length - 1) {
     selectedCharIdx++;
     addXP(4, 0);
-    recordDailyQuestProgress('writing', ch, w.lesson, w.hsk);
+    const prog = ch ? recordDailyQuestProgress('writing', ch, w.lesson, w.hsk) : null;
     initWritingStage();
-    showToast(`✓ Tốt lắm! Sang ô chữ số ${selectedCharIdx + 1}...`);
+    if (!prog || !prog.autoTicked) showToast(`✓ Tốt lắm! Sang ô chữ số ${selectedCharIdx + 1}...` + (prog && prog.tag ? ` (${prog.tag})` : ''));
     return;
   }
   appState.weak = appState.weak.filter(x => x !== w.hz);
   addXP(8, 0); playSfx('ok');
-  if (ch) recordDailyQuestProgress('writing', ch, w.lesson, w.hsk);
-  showToast(`✅ Hoàn thành "${w.hz}" (+8 XP)!`, 'success');
+  const prog = ch ? recordDailyQuestProgress('writing', ch, w.lesson, w.hsk) : null;
+  if (!prog || !prog.autoTicked) showToast(`✅ Hoàn thành "${w.hz}" (+8 XP)!` + (prog && prog.tag ? ` · ${prog.tag}` : ''), 'success');
   nextWriteWord();
 }
 
-// FREEHAND CANVAS DRAWING
+function nextWriteWord() {
+  currentWritePool = getWritingPool();
+  if (!currentWritePool.length) { renderWritingWordList(); initWritingStage(); return; }
+  const curIdx = currentWritePool.findIndex(w => selectedWriteWord && w.hz === selectedWriteWord.hz && w.lesson === selectedWriteWord.lesson);
+  selectedWriteWord = currentWritePool[(curIdx + 1) % currentWritePool.length];
+  selectedCharIdx = 0;
+  renderWritingWordList();
+  initWritingStage();
+}
+
 function bindFreeDrawCanvas() {
-  const c = document.getElementById('free-canvas'); if (!c) return;
-  const pos = (e) => {
+  const c = document.getElementById('free-canvas');
+  if (!c) return;
+  const getPos = (e) => {
     const r = c.getBoundingClientRect();
-    return { x: (e.clientX - r.left) * (c.width / r.width), y: (e.clientY - r.top) * (c.height / r.height) };
+    const pt = (e.touches && e.touches[0]) ? e.touches[0] : e;
+    return {
+      x: (pt.clientX - r.left) * (c.width / Math.max(1, r.width)),
+      y: (pt.clientY - r.top) * (c.height / Math.max(1, r.height))
+    };
   };
-  c.addEventListener('pointerdown', (e) => {
+  const start = (e) => {
     e.preventDefault();
     isDrawing = true;
-    curStroke = { color: inkColor, pts: [pos(e)] };
+    const p = getPos(e);
+    curStroke = { color: inkColor, pts: [p] };
     try { c.setPointerCapture(e.pointerId); } catch (_) {}
     redrawFreeCanvas();
-  });
-  c.addEventListener('pointermove', (e) => {
+  };
+  const move = (e) => {
     if (!isDrawing || !curStroke) return;
     e.preventDefault();
-    curStroke.pts.push(pos(e));
+    curStroke.pts.push(getPos(e));
     redrawFreeCanvas();
-  });
+  };
   const end = () => {
     if (!isDrawing) return;
     isDrawing = false;
     if (curStroke && curStroke.pts.length) freeStrokes.push(curStroke);
-    curStroke = null; redrawFreeCanvas();
+    curStroke = null;
+    redrawFreeCanvas();
   };
-  c.addEventListener('pointerup', end);
-  c.addEventListener('pointercancel', end);
+  c.addEventListener('pointerdown', start);
+  c.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
 }
+
 function redrawFreeCanvas() {
-  const c = document.getElementById('free-canvas'); if (!c) return;
+  const c = document.getElementById('free-canvas');
+  if (!c) return;
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, c.width, c.height);
   const all = curStroke ? freeStrokes.concat([curStroke]) : freeStrokes;
   all.forEach(s => {
-    ctx.strokeStyle = s.color; ctx.fillStyle = s.color;
-    ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    if (s.pts.length === 1) { ctx.beginPath(); ctx.arc(s.pts[0].x, s.pts[0].y, 5, 0, Math.PI * 2); ctx.fill(); }
-    else {
-      ctx.beginPath(); ctx.moveTo(s.pts[0].x, s.pts[0].y);
+    ctx.strokeStyle = s.color;
+    ctx.fillStyle = s.color;
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (s.pts.length === 1) {
+      ctx.beginPath();
+      ctx.arc(s.pts[0].x, s.pts[0].y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (s.pts.length > 1) {
+      ctx.beginPath();
+      ctx.moveTo(s.pts[0].x, s.pts[0].y);
       for (let i = 1; i < s.pts.length; i++) ctx.lineTo(s.pts[i].x, s.pts[i].y);
       ctx.stroke();
     }
   });
 }
+
 function clearFreeCanvas() { freeStrokes = []; curStroke = null; redrawFreeCanvas(); }
 function undoFreeStroke() { freeStrokes.pop(); redrawFreeCanvas(); }
+
 function setInkColor(col, btnId) {
   inkColor = col;
-  ['btn-ink-black','btn-ink-red','btn-ink-blue'].forEach(id => document.getElementById(id).classList.toggle('active', id === btnId));
+  ['btn-ink-black', 'btn-ink-red', 'btn-ink-blue'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.classList.toggle('active', id === btnId);
+  });
 }
+
 function toggleCompareSample() {
   compareVisible = !compareVisible;
   document.getElementById('compare-overlay').classList.toggle('hidden', !compareVisible);
+  document.getElementById('btn-toggle-compare').style.background = compareVisible ? '#FDE047' : '#FEF9C3';
 }
+
 function showViHint(lv) {
   if (!selectedWriteWord) return;
   const chars = Array.from(selectedWriteWord.hz).filter(c => /[\u4e00-\u9fff]/.test(c));
   const ch = chars[selectedCharIdx];
+  if (!ch) return;
   if (lv === 1) {
-    document.getElementById('vi2zh-hint-text').textContent = `💡 Gợi ý 1 (Pinyin): ${selectedWriteWord.py}${selectedWriteWord.tip ? ' · ' + selectedWriteWord.tip : ''}`;
+    document.getElementById('vi2zh-hint-text').textContent = `💡 Pinyin: ${selectedWriteWord.py}${selectedWriteWord.tip ? ' · ' + selectedWriteWord.tip : ''}`;
   } else if (lv === 2) {
     compareVisible = true;
     document.getElementById('compare-overlay').classList.remove('hidden');
-    document.getElementById('vi2zh-hint-text').textContent = '👻 Gợi ý 2: Đã hiện chữ mẫu mờ trong ô viết.';
-  } else if (lv === 3 && window.HanziWriter && ch) {
-    const size = document.getElementById('mizi-stage').clientWidth || 276;
+  } else if (lv === 3 && window.HanziWriter) {
+    const size = (document.getElementById('mizi-stage').clientWidth) || 276;
     document.getElementById('hw-target').innerHTML = '';
-    const wAnim = HanziWriter.create('hw-target', ch, { width: size, height: size, padding: 14, showOutline: true, showCharacter: false, strokeColor: 'rgba(17,63,201,0.55)' });
-    wAnim.animateCharacter();
-    document.getElementById('vi2zh-hint-text').textContent = '▶ Gợi ý 3: Đang chạy hoạt ảnh thứ tự nét.';
+    try {
+      const anim = HanziWriter.create('hw-target', ch, {
+        width: size, height: size, padding: 14,
+        showOutline: true, showCharacter: false,
+        strokeColor: 'rgba(17,63,201,0.45)', outlineColor: 'rgba(22,22,22,0.12)'
+      });
+      anim.animateCharacter();
+    } catch (e) {}
   }
 }
 
-// TỰ ĐỘNG ĐỐI CHIẾU & CHẤM ĐIỂM NÉT TAY SO VỚI CHỮ HÁN MẪU
-function evaluateFreehand() {
+async function getStrokeCountForChar(ch) {
+  if (charStrokeCountCache[ch]) return charStrokeCountCache[ch];
+  if (!window.HanziWriter || typeof HanziWriter.loadCharacterData !== 'function') return 0;
+  try {
+    const data = await HanziWriter.loadCharacterData(ch);
+    const cnt = (data && Array.isArray(data.strokes)) ? data.strokes.length : 0;
+    if (cnt > 0) charStrokeCountCache[ch] = cnt;
+    return cnt;
+  } catch (e) {
+    return 0;
+  }
+}
+
+function dilateMask(alphaArr, size, radius) {
+  const out = new Uint8Array(size * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (alphaArr[y * size + x] <= 40) continue;
+      for (let dy = -radius; dy <= radius; dy++) {
+        const ny = y + dy;
+        if (ny < 0 || ny >= size) continue;
+        for (let dx = -radius; dx <= radius; dx++) {
+          const nx = x + dx;
+          if (nx < 0 || nx >= size) continue;
+          out[ny * size + nx] = 1;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+async function evaluateFreehand() {
   if (!selectedWriteWord) return;
-  if (!freeStrokes.length) { showToast('✍️ Bạn hãy viết chữ lên ô trước khi Đối chiếu nhé!', 'warn'); return; }
+  if (!freeStrokes.length) {
+    showToast('✍️ Bạn chưa viết nét nào vào ô!', 'warn');
+    return;
+  }
   const chars = Array.from(selectedWriteWord.hz).filter(c => /[\u4e00-\u9fff]/.test(c));
-  const ch = chars[selectedCharIdx]; if (!ch) return;
+  const ch = chars[selectedCharIdx];
+  if (!ch) return;
 
   compareVisible = true;
   document.getElementById('compare-overlay').classList.remove('hidden');
-  speakText(ch);
+  document.getElementById('hw-target').innerHTML = '';
 
-  const N = 84;
-  const fc = document.getElementById('free-canvas');
-  const uCan = document.createElement('canvas'); uCan.width = N; uCan.height = N;
-  const uCtx = uCan.getContext('2d');
-  uCtx.drawImage(fc, 0, 0, N, N);
-  const uData = uCtx.getImageData(0, 0, N, N).data;
+  const evalBox = document.getElementById('write-eval-box');
+  evalBox.className = 'write-eval-box';
+  evalBox.classList.remove('hidden');
+  evalBox.textContent = '⏳ Đang đối chiếu & chấm nét...';
 
-  const rCan = document.createElement('canvas'); rCan.width = N; rCan.height = N;
-  const rCtx = rCan.getContext('2d');
-  rCtx.fillStyle = '#000';
-  rCtx.font = '900 66px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
-  rCtx.textAlign = 'center'; rCtx.textBaseline = 'middle';
-  rCtx.fillText(ch, N / 2, N / 2 + 2);
-  const rData = rCtx.getImageData(0, 0, N, N).data;
-
-  const uMask = new Uint8Array(N * N);
-  const rMask = new Uint8Array(N * N);
-  let uTotal = 0, rTotal = 0;
-  for (let i = 0; i < N * N; i++) {
-    if (uData[i * 4 + 3] > 30) { uMask[i] = 1; uTotal++; }
-    if (rData[i * 4 + 3] > 30) { rMask[i] = 1; rTotal++; }
-  }
-  const rad = 5;
-  function near(mask, x, y) {
-    for (let dy = -rad; dy <= rad; dy += 2) {
-      const ny = y + dy; if (ny < 0 || ny >= N) continue;
-      for (let dx = -rad; dx <= rad; dx += 2) {
-        const nx = x + dx; if (nx < 0 || nx >= N) continue;
-        if (mask[ny * N + nx]) return 1;
+  try {
+    const S = 96;
+    const fc = document.getElementById('free-canvas');
+    const userC = document.createElement('canvas');
+    userC.width = S; userC.height = S;
+    const uCtx = userC.getContext('2d');
+    const scaleX = S / Math.max(1, fc.width);
+    const scaleY = S / Math.max(1, fc.height);
+    uCtx.strokeStyle = '#000'; uCtx.fillStyle = '#000';
+    uCtx.lineWidth = 6; uCtx.lineCap = 'round'; uCtx.lineJoin = 'round';
+    freeStrokes.forEach(s => {
+      if (s.pts.length === 1) {
+        uCtx.beginPath(); uCtx.arc(s.pts[0].x * scaleX, s.pts[0].y * scaleY, 3, 0, Math.PI * 2); uCtx.fill();
+      } else if (s.pts.length > 1) {
+        uCtx.beginPath(); uCtx.moveTo(s.pts[0].x * scaleX, s.pts[0].y * scaleY);
+        for (let i = 1; i < s.pts.length; i++) uCtx.lineTo(s.pts[i].x * scaleX, s.pts[i].y * scaleY);
+        uCtx.stroke();
       }
-    }
-    return 0;
-  }
-  let rHit = 0, uHit = 0;
-  for (let y = 0; y < N; y++) {
-    for (let x = 0; x < N; x++) {
-      const i = y * N + x;
-      if (rMask[i] && near(uMask, x, y)) rHit++;
-      if (uMask[i] && near(rMask, x, y)) uHit++;
-    }
-  }
-  const recall = rTotal ? rHit / rTotal : 0;
-  const precision = uTotal ? uHit / uTotal : 0;
-  let score = Math.round(((recall * 0.55) + (precision * 0.45)) * 100);
-  const expectedStrokes = charStrokeCountCache[ch] || 0;
-  if (expectedStrokes > 0) {
-    const diff = Math.abs(freeStrokes.length - expectedStrokes);
-    if (diff > 2) score = Math.max(0, score - Math.min(20, (diff - 2) * 5));
-  }
-  score = Math.min(100, Math.max(0, score));
+    });
 
-  const strokeNote = expectedStrokes ? ` · Số nét: ${freeStrokes.length}/${expectedStrokes}` : ` · ${freeStrokes.length} nét`;
-  const box = document.getElementById('write-eval-box');
-  box.classList.remove('hidden', 'pass', 'near', 'fail');
+    const refC = document.createElement('canvas');
+    refC.width = S; refC.height = S;
+    const rCtx = refC.getContext('2d');
+    rCtx.fillStyle = '#000';
+    rCtx.textAlign = 'center';
+    rCtx.textBaseline = 'middle';
+    rCtx.font = '74px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", serif';
+    rCtx.fillText(ch, S / 2, S / 2 + 2);
 
-  if (score >= 60) {
-    box.classList.add('pass');
-    box.innerHTML = `✅ <b>ĐẠT (${score}% khớp${strokeNote})</b><div style="font-weight:600;margin-top:3px">Rất chuẩn! Đã tự đánh dấu ✓ hoàn thành chữ "${ch}".</div>`;
-    if (!appState.written.includes(ch)) appState.written.push(ch);
-    appState.weak = appState.weak.filter(x => x !== selectedWriteWord.hz);
-    addXP(6, 0); playSfx('ok');
-    recordDailyQuestProgress('writing', ch, selectedWriteWord.lesson, selectedWriteWord.hsk);
-    renderWritingWordList();
-  } else if (score >= 38) {
-    box.classList.add('near');
-    box.innerHTML = `🟡 <b>GẦN ĐÚNG (${score}% khớp${strokeNote})</b><div style="font-weight:600;margin-top:3px">Đối chiếu với chữ mẫu "${ch}" màu mờ nhé. Thấy ổn bấm <b>✅ Đúng (Tiếp)</b>!</div>`;
-  } else {
-    box.classList.add('fail');
-    box.innerHTML = `❌ <b>CHƯA ĐẠT (${score}% khớp${strokeNote})</b><div style="font-weight:600;margin-top:3px">Chữ mẫu là "${ch}". Hãy xem <b>Gợi ý 3</b> hoặc bấm <b>📌 Chưa nhớ</b> để ôn lại!</div>`;
-    playSfx('err');
+    const uImg = uCtx.getImageData(0, 0, S, S).data;
+    const rImg = rCtx.getImageData(0, 0, S, S).data;
+    const uAlpha = new Uint8Array(S * S);
+    const rAlpha = new Uint8Array(S * S);
+    for (let i = 0; i < S * S; i++) {
+      uAlpha[i] = uImg[i * 4 + 3];
+      rAlpha[i] = rImg[i * 4 + 3];
+    }
+    const uDil = dilateMask(uAlpha, S, 3);
+    const rDil = dilateMask(rAlpha, S, 3);
+
+    let rCount = 0, rHit = 0, uCount = 0, uHit = 0;
+    for (let i = 0; i < S * S; i++) {
+      if (rAlpha[i] > 40) { rCount++; if (uDil[i]) rHit++; }
+      if (uAlpha[i] > 40) { uCount++; if (rDil[i]) uHit++; }
+    }
+    const recall = rHit / Math.max(1, rCount);
+    const precision = uHit / Math.max(1, uCount);
+    const scorePct = Math.round(((recall * 0.55) + (precision * 0.45)) * 100);
+    const expectedStrokes = await getStrokeCountForChar(ch);
+    const strokeDiff = expectedStrokes ? Math.abs(freeStrokes.length - expectedStrokes) : 0;
+    const strokeInfo = expectedStrokes
+      ? ` · Bạn vẽ ${freeStrokes.length}/${expectedStrokes} nét`
+      : ` · Bạn vẽ ${freeStrokes.length} nét`;
+
+    if (scorePct >= 62 && (!expectedStrokes || strokeDiff <= 2)) {
+      evalBox.className = 'write-eval-box pass';
+      evalBox.textContent = `✅ ĐẠT (~${scorePct}% khớp chữ "${ch}")${strokeInfo} — Rất chuẩn, bấm "✅ Đúng (Tiếp)" nhé!`;
+      playSfx('ok');
+    } else if (scorePct >= 38) {
+      evalBox.className = 'write-eval-box near';
+      evalBox.textContent = `🟡 GẦN ĐÚNG (~${scorePct}% khớp chữ "${ch}")${strokeInfo} — Xem mẫu mờ bên dưới và cân chỉnh lại bố cục nhé!`;
+    } else {
+      evalBox.className = 'write-eval-box fail';
+      evalBox.textContent = `❌ CHƯA ĐẠT (~${scorePct}% khớp chữ "${ch}")${strokeInfo} — Hãy xem mẫu mờ và luyện lại nhé!`;
+      playSfx('err');
+    }
+    speakText(ch);
+  } catch (e) {
+    evalBox.className = 'write-eval-box near';
+    evalBox.textContent = `🔍 Đã hiện chữ mẫu mờ "${ch}" (${freeStrokes.length} nét) để bạn đối chiếu trực tiếp!`;
   }
 }
 
@@ -3591,6 +3924,7 @@ function populateTypingLessonSelect() {
     `<option value="${it.key}">${it.hsk===1?'HSK 1 · Bài '+it.lesson:'HSK '+it.hsk+' · Bài '+it.lesson}</option>`
   ).join('');
 }
+
 function loadTypingPool() {
   const lf = (document.getElementById('type-lesson-select').value) || 'all';
   typingPool = TYPING_DATA.filter(s => {
@@ -3600,18 +3934,22 @@ function loadTypingPool() {
   });
   typingIdx = 0; renderTypingCard();
 }
+
 function setTypingMode(m) {
   typingMode = m;
   ['copy','vi','listen'].forEach(k => document.getElementById('type-mode-' + k).classList.toggle('active', k === m));
   renderTypingCard();
 }
+
 function setTypingKind(k) {
   typingKind = k;
   document.getElementById('type-kind-zh').classList.toggle('active', k === 'zh');
   document.getElementById('type-kind-py').classList.toggle('active', k === 'py');
   renderTypingCard();
 }
+
 function stripPunct(s) { return String(s || '').replace(/[，。！？、,.!?\s]/g, '').toLowerCase(); }
+
 function renderTypingCard() {
   const main = document.getElementById('type-target-main');
   const viEl = document.getElementById('type-vi-prompt');
@@ -3632,6 +3970,7 @@ function renderTypingCard() {
   updateTypingCharBoxes();
   if (typingMode === 'listen') speakText(cur.zh);
 }
+
 function updateTypingCharBoxes() {
   if (!typingPool.length || isComposing) return;
   const cur = typingPool[typingIdx % typingPool.length];
@@ -3647,40 +3986,52 @@ function updateTypingCharBoxes() {
   }).join('');
   if (typed && typed === target) onTypingSolved(cur, chars.length);
 }
-function checkTypingManual() {
-  if (!typingPool.length) return;
-  const cur = typingPool[typingIdx % typingPool.length];
-  const target = typingKind === 'zh' ? stripPunct(cur.zh) : stripPunct(cur.py);
-  const typed = stripPunct(document.getElementById('type-input').value);
-  const fb = document.getElementById('type-feedback');
-  if (typed === target) onTypingSolved(cur, Array.from(target).length);
-  else {
-    fb.style.color = '#E52320';
-    fb.textContent = '❌ Chưa khớp — kiểm tra lại chữ màu đỏ hoặc bấm 💡 Gợi ý nhé!';
-    playSfx('err');
-  }
-}
+
 function onTypingSolved(cur, len) {
   typingCombo++;
   const mins = Math.max(0.05, (Date.now() - (typingStartTime || Date.now())) / 60000);
   document.getElementById('type-combo').textContent = typingCombo;
   document.getElementById('type-speed').textContent = Math.round(len / mins);
-  document.getElementById('type-feedback').style.color = '#137A36';
-  document.getElementById('type-feedback').textContent = '✅ Chính xác! +10 XP';
   if (!appState.typedSentences.includes(cur.zh)) appState.typedSentences.push(cur.zh);
   document.getElementById('type-solved').textContent = appState.typedSentences.length;
   addXP(10, 0); playSfx('ok'); speakText(cur.zh);
-  recordDailyQuestProgress('typing', cur.zh, cur.lesson, cur.hsk);
+  const prog = recordDailyQuestProgress('typing', cur.zh, cur.lesson, cur.hsk);
+  document.getElementById('type-feedback').style.color = '#137A36';
+  document.getElementById('type-feedback').textContent = '✅ Chính xác! +10 XP' + (prog && prog.tag ? ' · ' + prog.tag : '');
   clearTimeout(window._typeNextT);
   window._typeNextT = setTimeout(() => { typingIdx++; renderTypingCard(); }, 750);
 }
-function speakTypingSentence() { const c = typingPool[typingIdx % typingPool.length]; if (c) speakText(c.zh); }
-function revealTypingHint() {
-  const c = typingPool[typingIdx % typingPool.length]; if (!c) return;
-  const py = document.getElementById('type-hint-py');
-  py.classList.remove('hidden');
-  py.textContent = `💡 Gợi ý: ${c.zh} (${c.py})`;
+
+function speakTypingSentence() {
+  const cur = typingPool[typingIdx % typingPool.length];
+  if (cur) speakText(cur.zh);
 }
+
+function revealTypingHint() {
+  const cur = typingPool[typingIdx % typingPool.length];
+  if (!cur) return;
+  const el = document.getElementById('type-hint-py');
+  el.textContent = typingMode === 'copy' ? `💡 Pinyin: ${cur.py}` : `💡 Đáp án: ${cur.zh} (${cur.py})`;
+  el.classList.remove('hidden');
+}
+
+function checkTypingManual() {
+  if (!typingPool.length) return;
+  const cur = typingPool[typingIdx % typingPool.length];
+  const target = typingKind === 'zh' ? stripPunct(cur.zh) : stripPunct(cur.py);
+  const typed = stripPunct(document.getElementById('type-input').value);
+  if (typed === target && target.length > 0) {
+    onTypingSolved(cur, Array.from(target).length);
+  } else {
+    typingCombo = 0;
+    document.getElementById('type-combo').textContent = '0';
+    const fb = document.getElementById('type-feedback');
+    fb.style.color = '#E52320';
+    fb.textContent = '❌ Chưa khớp hoàn toàn! Kiểm tra các ô màu đỏ hoặc bấm "💡 Gợi ý".';
+    playSfx('err');
+  }
+}
+
 function prevTypingSentence() { if (!typingPool.length) return; typingIdx = (typingIdx - 1 + typingPool.length) % typingPool.length; renderTypingCard(); }
 function nextTypingSentence() { if (!typingPool.length) return; typingIdx = (typingIdx + 1) % typingPool.length; renderTypingCard(); }
 
@@ -3707,10 +4058,15 @@ function toggleRadicalQuiz() {
 function renderRadQuizQuestion() {
   radQuizCur = RADICALS_DATA[Math.floor(Math.random() * RADICALS_DATA.length)];
   radQuizOpts = [radQuizCur].concat(RADICALS_DATA.filter(x => x.r !== radQuizCur.r).sort(() => Math.random() - 0.5).slice(0, 3)).sort(() => Math.random() - 0.5);
+  const radCnt = Math.min(5, ensureDailyProgress().radQuizCorrect || 0);
+  const radDone = ensureTodayQuests().some(q => getQuestKind(q) === 'radicals' && q.done);
   document.getElementById('radical-quiz-box').innerHTML = `
     <div class="hero-card" style="text-align:center;max-width:560px;margin:0 auto">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="background:var(--yellow);border:1.5px solid var(--ink);padding:2px 9px;border-radius:99px;font-size:12px;font-weight:900">Điểm: ${radQuizScore}</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span style="background:var(--yellow);border:1.5px solid var(--ink);padding:2px 9px;border-radius:99px;font-size:12px;font-weight:900">Điểm: ${radQuizScore}</span>
+          <span style="background:${radDone?'#DCFCE7':'#E0E7FF'};color:${radDone?'#166534':'#113FC9'};padding:2px 9px;border-radius:99px;font-size:11px;font-weight:800">${radDone?'✅ Xong nhiệm vụ':'🎯 Nhiệm vụ: '+radCnt+'/5 đúng'}</span>
+        </div>
         <button class="btn-soft" onclick="toggleRadicalQuiz()">✕ Đóng</button>
       </div>
       <div style="background:var(--cream);border-radius:14px;padding:20px 10px;margin:12px 0;border:1px solid var(--line)">
@@ -3723,15 +4079,19 @@ function renderRadQuizQuestion() {
     </div>`;
 }
 function selectRadQuizOpt(oi, btn) {
+  const wrap = btn.parentElement;
+  if (wrap.dataset.solved) return;
   const pick = radQuizOpts[oi]; if (!pick || !radQuizCur) return;
   if (pick.r === radQuizCur.r) {
+    wrap.dataset.solved = '1';
     btn.classList.add('correct');
     radQuizScore++; addXP(5, 0); playSfx('ok');
-    recordDailyQuestProgress('radicals', 'rad_' + Date.now(), 1, 1);
+    recordDailyQuestProgress('radicals', 'rad_' + Date.now(), appState.todayLesson || 1, 1);
     setTimeout(renderRadQuizQuestion, 550);
   } else {
+    btn.disabled = true;
     btn.classList.add('wrong'); playSfx('err');
-    showToast(`❌ Chưa đúng — "${radQuizCur.r}" là ${radQuizCur.name}!`, 'warn');
+    showToast(`❌ Chưa đúng — thử chọn nghĩa khác nhé!`, 'warn');
   }
 }
 
@@ -4042,16 +4402,23 @@ function mergeAppStates(local, remote) {
   uniq(Object.keys(local.dailyQuestsByDate || {}).concat(Object.keys(remote.dailyQuestsByDate || {}))).forEach(d => {
     const nq = (newer.dailyQuestsByDate || {})[d], oq = (older.dailyQuestsByDate || {})[d];
     if (Array.isArray(nq) && Array.isArray(oq)) {
-      const doneMap = {}; oq.forEach(q => { if (q && q.id) doneMap[q.id] = Boolean(q.done); });
-      const merged = nq.map(q => Object.assign({}, q, { done: Boolean(q.done || doneMap[q.id]) }));
+      const nNorm = normalizeQuestList(nq, out.todayLesson || 1);
+      const oNorm = normalizeQuestList(oq, out.todayLesson || 1);
+      const doneMap = {}; oNorm.forEach(q => { if (q && q.id) doneMap[q.id] = Boolean(q.done); });
+      const merged = nNorm.map(q => Object.assign({}, q, { done: Boolean(q.done || doneMap[q.id]) }));
       const ids = new Set(merged.map(q => q.id));
-      oq.forEach(q => { if (q && q.id && !ids.has(q.id)) merged.push(q); });
-      out.dailyQuestsByDate[d] = merged;
-    } else out.dailyQuestsByDate[d] = Array.isArray(nq) ? nq : oq;
+      oNorm.forEach(q => { if (q && q.id && !ids.has(q.id)) merged.push(q); });
+      out.dailyQuestsByDate[d] = normalizeQuestList(merged, out.todayLesson || 1);
+    } else {
+      const single = Array.isArray(nq) ? nq : oq;
+      out.dailyQuestsByDate[d] = Array.isArray(single) ? normalizeQuestList(single, out.todayLesson || 1) : single;
+    }
   });
+
   out.dailyProgressByDate = {};
   uniq(Object.keys(local.dailyProgressByDate || {}).concat(Object.keys(remote.dailyProgressByDate || {}))).forEach(d => {
-    const np = (newer.dailyProgressByDate || {})[d], op = (older.dailyProgressByDate || {})[d];
+    const np = (newer.dailyProgressByDate || {})[d];
+    const op = (older.dailyProgressByDate || {})[d];
     if (np && op && Number(np.lesson) === Number(op.lesson)) {
       out.dailyProgressByDate[d] = {
         lesson: np.lesson,
@@ -4061,154 +4428,109 @@ function mergeAppStates(local, remote) {
         typedToday: uniq((np.typedToday || []).concat(op.typedToday || [])),
         radQuizCorrect: Math.max(Number(np.radQuizCorrect || 0), Number(op.radQuizCorrect || 0))
       };
-    } else out.dailyProgressByDate[d] = np || op;
+    } else {
+      out.dailyProgressByDate[d] = np || op;
+    }
   });
+
   out.todayBowlByDate = Object.assign({}, older.todayBowlByDate || {}, newer.todayBowlByDate || {});
-  const bSeen = new Set(); out.servedBowls = [];
+  const bSeen = new Set();
+  out.servedBowls = [];
   (newer.servedBowls || []).concat(older.servedBowls || []).forEach(b => {
+    if (!b) return;
     const k = `${b.date}|${b.broth}|${b.noodle}|${(b.toppings || []).join(',')}`;
     if (!bSeen.has(k)) { bSeen.add(k); out.servedBowls.push(b); }
   });
+
   out.updatedAt = Math.max(Number(local.updatedAt || 0), Number(remote.updatedAt || 0));
   out.lastResetAt = Math.max(lr, rr);
   return out;
 }
 
-async function cloudSyncNow(manual, mode) {
+async function cloudSyncNow(showFeedback, mode) {
   const sc = loadSyncConfig();
-  if (!sc.url || !sc.key) { if (manual) showToast('⚠️ Hãy nhập URL Google Apps Script và Sync Key trước!', 'warn'); return; }
-  syncRuntimeStatus = 'syncing'; updateSyncBadges();
+  if (!sc.url || !sc.key) {
+    if (showFeedback) showToast('⚪ Hãy dán URL & Sync Key trước nhé!', 'warn');
+    return;
+  }
+  syncRuntimeStatus = 'syncing';
+  updateSyncBadges();
   try {
-    if (mode === 'force_push') {
-      const res = await fetch(sc.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'push', key: sc.key, force: true, state: appState }) });
-      const data = await res.json();
-      if (!data || !data.ok) throw new Error((data && data.error) || 'Push lỗi');
-      appState = data.state || appState;
-    } else {
+    let remoteState = null;
+    if (mode !== 'force_push') {
       const sep = sc.url.indexOf('?') >= 0 ? '&' : '?';
       const pullRes = await fetch(sc.url + sep + 'action=pull&key=' + encodeURIComponent(sc.key) + '&_t=' + Date.now());
-      const pullData = await pullRes.json();
-      if (!pullData || !pullData.ok) throw new Error((pullData && pullData.error) || 'Sai Sync Key hoặc URL');
-      if (pullData.state) {
-        appState = mergeAppStates(appState, pullData.state);
-        saveState({ skipSync: true }); renderAllActiveViews();
-      }
-      if (mode !== 'pull_only') {
-        const pushRes = await fetch(sc.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'push', key: sc.key, state: appState }) });
-        const pushData = await pushRes.json();
-        if (pushData && pushData.ok && pushData.state) { appState = pushData.state; saveState({ skipSync: true }); renderAllActiveViews(); }
-      }
+      const pullJson = await pullRes.json();
+      if (!pullJson || !pullJson.ok) throw new Error((pullJson && pullJson.error) || 'PULL_FAILED');
+      remoteState = pullJson.state;
     }
-    sc.lastSyncAt = Date.now(); saveSyncConfig(sc);
-    syncRuntimeStatus = 'ok'; updateSyncBadges();
-    if (manual) showToast('☁️ Đã đồng bộ xong giữa iPhone / iPad / Widget!', 'success');
+    const merged = mode === 'force_push' ? appState : mergeAppStates(appState, remoteState);
+    const pushRes = await fetch(sc.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'push',
+        key: sc.key,
+        force: mode === 'force_push',
+        state: merged
+      })
+    });
+    const pushJson = await pushRes.json();
+    if (!pushJson || !pushJson.ok) throw new Error((pushJson && pushJson.error) || 'PUSH_FAILED');
+    appState = Object.assign(defaultState(), pushJson.state || merged);
+    reconcileQuestsWithProgress();
+    saveState({ skipSync: true });
+    sc.lastSyncAt = Date.now();
+    saveSyncConfig(sc);
+    syncRuntimeStatus = 'ok';
+    updateSyncBadges();
+    renderAllActiveViews();
+    if (showFeedback) showToast('☁️✓ Đã đồng bộ tiến độ giữa iPhone / iPad / Widget!', 'success');
   } catch (e) {
-    syncRuntimeStatus = 'error'; updateSyncBadges('⚠️ Lỗi đồng bộ: ' + String(e.message || e));
-    if (manual) showToast('⚠️ Không đồng bộ được: ' + String(e.message || 'kiểm tra URL/Key'), 'warn');
+    syncRuntimeStatus = 'error';
+    updateSyncBadges('⚠️ Lỗi đồng bộ: ' + String(e && e.message ? e.message : e));
+    if (showFeedback) showToast('⚠️ Không đồng bộ được — kiểm tra URL GAS & Sync Key!', 'warn');
   }
 }
 
 function copyGasSyncCode() {
-  const key = (document.getElementById('sync-key-input').value || 'hey-hanzi-2026').trim();
-  const lines = [
+  const inpKey = document.getElementById('sync-key-input');
+  const keyVal = (inpKey && inpKey.value.trim()) || loadSyncConfig().key || 'hey-hanzi-2026';
+  const snippet = [
     '// HEY! 汉语面馆 — Personal Cloud Sync (Google Apps Script)',
-    '// Vào script.google.com -> Dự án mới -> Dán code -> Deploy Web App (Anyone)',
-    'const CONFIG = { SYNC_KEY: ' + JSON.stringify(key) + ', FILE_NAME: "hey_hanzi_personal_sync.json" };',
-    'function getSyncFile_() {',
-    '  const it = DriveApp.getFilesByName(CONFIG.FILE_NAME);',
-    '  while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) return f; }',
-    '  return DriveApp.createFile(CONFIG.FILE_NAME, "{}", MimeType.PLAIN_TEXT);',
-    '}',
-    'function readState_() {',
-    '  try { const t = getSyncFile_().getBlob().getDataAsString("UTF-8"); return (!t || t.trim() === "{}") ? null : JSON.parse(t); } catch (e) { return null; }',
-    '}',
-    'function writeState_(obj) { getSyncFile_().setContent(JSON.stringify(obj)); }',
-    'function out_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }',
-    'function uniq_(arr) { return Array.from(new Set((arr || []).filter(Boolean))); }',
-    'function doGet(e) {',
-    '  try {',
-    '    const p = (e && e.parameter) || {};',
-    '    if (String(p.key || "") !== CONFIG.SYNC_KEY) return out_({ ok: false, error: "Sai Sync Key" });',
-    '    if (p.action === "ping") return out_({ ok: true });',
-    '    if (p.action === "pull") return out_({ ok: true, state: readState_() });',
-    '    return out_({ ok: false, error: "Action không hợp lệ" });',
-    '  } catch (err) { return out_({ ok: false, error: String(err) }); }',
-    '}',
-    'function doPost(e) {',
-    '  const lock = LockService.getScriptLock(); let locked = false;',
-    '  try {',
-    '    locked = lock.tryLock(10000);',
-    '    if (!locked) return out_({ ok: false, error: "Server bận, thử lại sau" });',
-    '    const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");',
-    '    if (String(body.key || "") !== CONFIG.SYNC_KEY) return out_({ ok: false, error: "Sai Sync Key" });',
-    '    const cur = readState_() || {};',
-    '    if (body.action === "push") {',
-    '      if (!body.state || typeof body.state !== "object") return out_({ ok: false, error: "Thiếu dữ liệu state" });',
-    '      const next = body.force ? body.state : mergeSimple_(cur, body.state);',
-    '      writeState_(next); return out_({ ok: true, state: next });',
-    '    }',
-    '    if (body.action === "widget_patch") {',
-    '      const d = String(body.date || ""); if (!d) return out_({ ok: false, error: "Thiếu ngày" });',
-    '      cur.studyTimeByDate = cur.studyTimeByDate || {}; cur.dailyQuestsByDate = cur.dailyQuestsByDate || {};',
-    '      if (body.addMin) cur.studyTimeByDate[d] = Number(cur.studyTimeByDate[d] || 0) + Number(body.addMin || 0);',
-    '      if (body.todayMins != null) cur.studyTimeByDate[d] = Math.max(Number(cur.studyTimeByDate[d] || 0), Number(body.todayMins || 0));',
-    '      if (body.lessonNum) cur.todayLesson = Number(body.lessonNum) || cur.todayLesson || 1;',
-    '      if (body.streak != null) cur.streak = Math.max(Number(cur.streak || 0), Number(body.streak || 0));',
-    '      if (Array.isArray(body.quests)) {',
-    '        const ex = Array.isArray(cur.dailyQuestsByDate[d]) ? cur.dailyQuestsByDate[d] : [];',
-    '        const map = {}; ex.forEach(function(q){ if (q && q.id) map[q.id] = q; });',
-    '        body.quests.forEach(function(q){',
-    '          if (!q || !q.id) return;',
-    '          const prevDone = Boolean(map[q.id] && map[q.id].done);',
-    '          const nextDone = body.questId === q.id ? (typeof body.questDone === "boolean" ? body.questDone : Boolean(q.done)) : Boolean(q.done || prevDone);',
-    '          map[q.id] = Object.assign({}, map[q.id] || {}, q, { done: nextDone });',
-    '        });',
-    '        cur.dailyQuestsByDate[d] = Object.keys(map).map(function(k){ return map[k]; });',
-    '      }',
-    '      cur.updatedAt = Math.max(Number(cur.updatedAt || 0), Number(body.updatedAt || Date.now()));',
-    '      writeState_(cur); return out_({ ok: true, state: cur });',
-    '    }',
-    '    return out_({ ok: false, error: "Action không hợp lệ" });',
-    '  } catch (err) { return out_({ ok: false, error: String(err) }); }',
-    '  finally { if (locked) { try { lock.releaseLock(); } catch (e) {} } }',
-    '}',
-    'function mergeSimple_(a, b) {',
-    '  if (!a || !a.updatedAt) return b;',
-    '  if (!b || !b.updatedAt) return a;',
-    '  const ar = Number(a.lastResetAt || 0), br = Number(b.lastResetAt || 0);',
-    '  if (br > ar && br >= Number(a.updatedAt || 0)) return b;',
-    '  if (ar > br && ar >= Number(b.updatedAt || 0)) return a;',
-    '  const newer = Number(b.updatedAt || 0) >= Number(a.updatedAt || 0) ? b : a;',
-    '  const older = newer === b ? a : b;',
-    '  const out = Object.assign({}, older, newer);',
-    '  out.xp = Math.max(Number(a.xp||0), Number(b.xp||0));',
-    '  out.mastered = uniq_((a.mastered||[]).concat(b.mastered||[]));',
-    '  out.written = uniq_((a.written||[]).concat(b.written||[]));',
-    '  out.typedSentences = uniq_((a.typedSentences||[]).concat(b.typedSentences||[]));',
-    '  out.weak = uniq_((newer.weak||[]).filter(function(x){ return !((newer.mastered||[]).indexOf(x)>=0 && (older.mastered||[]).indexOf(x)<0); }));',
-    '  out.studyTimeByDate = Object.assign({}, a.studyTimeByDate||{});',
-    '  Object.keys(b.studyTimeByDate||{}).forEach(function(k){ out.studyTimeByDate[k] = Math.max(Number(out.studyTimeByDate[k]||0), Number(b.studyTimeByDate[k]||0)); });',
-    '  out.updatedAt = Math.max(Number(a.updatedAt||0), Number(b.updatedAt||0));',
-    '  return out;',
-    '}'
-  ];
-  copyText(lines.join('\n'));
-  showToast('📋 Đã copy mã personal_sync_gas.js!', 'success');
+    '// Dán vào https://script.google.com -> Deploy -> Web App (Anyone)',
+    'const CONFIG = { SYNC_KEY: ' + JSON.stringify(keyVal) + ', FILE_NAME: "hey_hanzi_personal_sync.json" };',
+    'function getSyncFile_() { const it = DriveApp.getFilesByName(CONFIG.FILE_NAME); while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) return f; } return DriveApp.createFile(CONFIG.FILE_NAME, "{}", MimeType.PLAIN_TEXT); }',
+    'function readState_() { try { const r = getSyncFile_().getBlob().getDataAsString("UTF-8"); return (!r || r.trim()==="{}") ? null : JSON.parse(r); } catch(e) { return null; } }',
+    'function writeState_(o) { getSyncFile_().setContent(JSON.stringify(o)); }',
+    'function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }',
+    'function doGet(e) { try { const p=(e&&e.parameter)||{}; if (String(p.key||"")!==CONFIG.SYNC_KEY) return jsonOut_({ok:false,error:"Sai Sync Key"}); if (p.action==="pull") return jsonOut_({ok:true,state:readState_()}); return jsonOut_({ok:true}); } catch(err) { return jsonOut_({ok:false,error:String(err)}); } }',
+    'function doPost(e) { const lock=LockService.getScriptLock(); let ok=false; try { ok=lock.tryLock(10000); if(!ok) return jsonOut_({ok:false,error:"Busy"}); const b=JSON.parse((e&&e.postData&&e.postData.contents)||"{}"); if(String(b.key||"")!==CONFIG.SYNC_KEY) return jsonOut_({ok:false,error:"Sai Sync Key"}); if(b.action==="push"&&b.state){ writeState_(b.state); return jsonOut_({ok:true,state:b.state}); } return jsonOut_({ok:false,error:"Dùng file personal_sync_gas.js đầy đủ để hỗ trợ gộp thông minh!"}); } catch(err){ return jsonOut_({ok:false,error:String(err)}); } finally { if(ok) try{lock.releaseLock();}catch(_){} } }'
+  ].join('\n');
+  copyText(snippet);
+  showToast('📋 Đã copy mã GAS Sync (đã điền Sync Key)!', 'success');
 }
 
-// =========================================================================
-// 15. KHỞI TẠO ỨNG DỤNG
-// =========================================================================
 function applyWidgetUrlParams() {
   try {
     const p = new URLSearchParams(location.search);
     let changed = false;
     const l = Number(p.get('lesson'));
-    if (l >= 1 && l <= 15) { appState.todayLesson = l; changed = true; }
+    if (l >= 1 && l <= 15 && l !== Number(appState.todayLesson)) {
+      appState.todayLesson = l;
+      appState.dailyQuestsByDate[getDateKey(0)] = buildDefaultQuestsForLesson(l);
+      appState.dailyProgressByDate[getDateKey(0)] = { lesson: l, vocabReviewed: [], exDone: [], writtenToday: [], typedToday: [], radQuizCorrect: 0 };
+      changed = true;
+    }
     const tick = p.get('tick');
     if (tick) {
-      const q = ensureTodayQuests().find(x => x.id === tick);
-      if (q && !q.done) { q.done = true; addXP(15, 1); changed = true; }
+      const kind = getQuestKind({ id: tick });
+      const q = ensureTodayQuests().find(x => x.id === tick || (kind && getQuestKind(x) === kind));
+      if (q && !q.done) { q.done = true; q.manualUncheck = false; addXP(15, 1); changed = true; }
+    }
+    const act = p.get('action');
+    if (['vocab', 'exercises', 'writing', 'typing', 'radicals'].includes(act)) {
+      window._pendingWidgetAction = { action: act, lesson: l || appState.todayLesson || 1 };
     }
     if (changed) saveState();
   } catch (e) {}
@@ -4234,6 +4556,11 @@ window.addEventListener('DOMContentLoaded', () => {
   drawAppIconCanvas();
   tryAutoLoadExternalData();
   updateSyncBadges();
+
+  if (window._pendingWidgetAction) {
+    runQuestAction(window._pendingWidgetAction.action, window._pendingWidgetAction.lesson);
+    window._pendingWidgetAction = null;
+  }
 
   const sc = loadSyncConfig();
   if (sc.url && sc.key) cloudSyncNow(false, 'merge');
