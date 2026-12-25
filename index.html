@@ -2,7 +2,8 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Hey Hanzi">
@@ -559,6 +560,51 @@ input, select, textarea { font-family: inherit; }
   .mizi-stage { width: 256px; height: 256px; }
   #compare-overlay { font-size: 196px; }
 }
+
+/* === Giao diện iPhone / iPad === */
+:root{--cream:#F6F7FB;--line:#DDE1EC;--shadow:0 3px 0 #161616;--shadow-sm:0 2px 0 #161616;--radius:18px}
+html{-webkit-text-size-adjust:100%}
+body{line-height:1.55}
+button,select,.lesson-pill,.hsk-pill{touch-action:manipulation}
+.btn,.btn-soft,.lesson-pill,.hsk-pill,.subtab-btn,.wmode-btn,.mcq-opt,.fc-opt,.word-chip{min-height:44px}
+input,select,textarea{font-size:16px!important;min-height:44px}
+.clean-card,.v-card{border:1px solid var(--line);box-shadow:none;border-radius:var(--radius);padding:16px}
+.hero-card{border-radius:22px}
+.v-hanzi{font-size:32px}
+.lesson-pills,.subtab-bar,.hsk-pills-row{overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.mizi-stage,canvas{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bottom-bar{padding-bottom:env(safe-area-inset-bottom)}
+.b-tab{min-height:56px}
+.mobile-header{padding-top:calc(8px + env(safe-area-inset-top))}
+@media (min-width:600px){.vocab-grid,#grammar-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#pr>div{max-width:640px}}
+@media (min-width:1000px){.vocab-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.main-area{max-width:1180px}}
+@media (max-width:420px){.clean-card,.v-card{padding:13px}}
+
+/* === Rà soát giao diện === */
+body,button,input,select,textarea{font-family:'Be Vietnam Pro',-apple-system,'PingFang SC','Noto Sans SC',system-ui,sans-serif}
+.zh{font-family:'Noto Sans SC','PingFang SC',sans-serif}
+.pr-entry{display:block;width:100%;min-height:48px;margin:0 0 12px;border:2px solid var(--ink);border-radius:14px;background:var(--yellow);color:var(--ink);font-weight:900;font-size:15px;box-shadow:var(--shadow-sm)}
+.assistive-timer{min-width:52px;min-height:52px;justify-content:center;bottom:calc(84px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+.timer-popover{bottom:calc(144px + env(safe-area-inset-bottom))}
+#pr{z-index:940}
+.tab-section{padding-bottom:76px}
+.ing-pills .chip-opt,.topping-grid>*{min-height:48px}
+.rad-card{min-width:0;overflow-wrap:anywhere}
+@media (max-width:600px){
+ .topping-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .hsk-pills-row{display:flex;flex-wrap:nowrap}.hsk-pills-row>*{flex:0 0 auto}
+ .wmode-btn{font-size:11.5px;padding-left:4px;padding-right:4px;line-height:1.25}
+ #vocab-search,#tab-vocab input[type=text],#tab-vocab input[type=search]{flex:1 1 100%;width:100%}
+}
+@media (max-width:420px){
+ .mobile-header{gap:6px;padding-left:8px;padding-right:8px}
+ .mobile-header select{max-width:132px;padding-left:8px;padding-right:2px;text-overflow:ellipsis}
+}
+@media (max-width:600px){ #tab-writing .wmode-btn{white-space:nowrap} #tab-writing :has(>.wmode-btn){display:grid;grid-template-columns:1fr 1fr;gap:6px} }
+@media (max-width:420px){ .mobile-header span[class*="lv"],.mobile-header [id*="lvl"],.mobile-header [id*="level"]{display:none} .mobile-header select{max-width:124px} }
+@media (max-width:600px){#vocab-search{flex:1 1 100%!important}}
+@media (max-width:420px){#mh-lv{display:none}}
+select[id*="today"]{max-width:none;min-width:150px;flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -577,7 +623,7 @@ input, select, textarea { font-family: inherit; }
   <div class="mh-right">
     <select id="mobile-hsk-select" class="mh-chip" onchange="setHskFilter(this.value)" aria-label="Chọn Level HSK">
       <option value="all">All</option>
-      <option value="1">HSK 1</option>
+      <option value="1">HSK 1 cũ</option><option value="1.5">HSK 1 mới</option>
       <option value="2">HSK 2</option>
       <option value="3">HSK 3</option>
       <option value="4">HSK 4</option>
@@ -605,7 +651,7 @@ input, select, textarea { font-family: inherit; }
         <span style="font-size:11px;font-weight:900">🎯 LEVEL:</span>
         <select id="sidebar-hsk-select" onchange="setHskFilter(this.value)">
           <option value="all">Tất cả HSK</option>
-          <option value="1">HSK 1 (15 bài)</option>
+          <option value="1">HSK 1 cũ</option><option value="1.5">HSK 1 mới</option>
           <option value="2">HSK 2</option>
           <option value="3">HSK 3</option>
           <option value="4">HSK 4</option>
@@ -643,8 +689,8 @@ input, select, textarea { font-family: inherit; }
       <button class="nav-btn" data-tab="writing" onclick="switchTab('writing')"><span>✍️ Phòng Luyện Viết</span><span class="nav-badge" id="nav-weak-cnt">0</span></button>
       <div class="nav-group-label">LUYỆN MỞ RỘNG</div>
       <button class="nav-btn" data-tab="typing" onclick="switchTab('typing')"><span>⌨️ Đánh Máy Câu</span></button>
-      <button class="nav-btn" data-tab="radicals" onclick="switchTab('radicals')"><span>🧩 30 Bộ Thủ Cốt Lõi</span></button>
-      <button class="nav-btn" data-tab="grammar" onclick="switchTab('grammar')"><span>📖 12 Điểm Ngữ Pháp</span></button>
+      <button class="nav-btn" data-tab="radicals" onclick="switchTab('radicals')"><span>🧩 214 Bộ Thủ</span></button>
+      <button class="nav-btn" data-tab="grammar" onclick="switchTab('grammar')"><span>📖 Ngữ Pháp</span></button>
     </nav>
 
     <div class="sidebar-footer">
@@ -890,7 +936,7 @@ input, select, textarea { font-family: inherit; }
             <strong style="font-size:12px;color:var(--muted)">🎯 CẤP ĐỘ LỌC</strong>
             <select id="write-hsk-select" onchange="setHskFilter(this.value)" style="padding:4px 8px;border-radius:9px;border:1.5px solid var(--line);font-weight:800;font-size:12px;background:#fff">
               <option value="all">Tất cả</option>
-              <option value="1">HSK 1</option>
+              <option value="1">HSK 1 cũ</option><option value="1.5">HSK 1 mới</option>
               <option value="2">HSK 2</option>
               <option value="3">HSK 3</option>
               <option value="4">HSK 4</option>
@@ -992,7 +1038,7 @@ input, select, textarea { font-family: inherit; }
         <div class="filter-row">
           <select id="type-hsk-select" onchange="setHskFilter(this.value)">
             <option value="all">🌐 Tất cả</option>
-            <option value="1">HSK 1</option>
+            <option value="1">HSK 1 cũ</option><option value="1.5">HSK 1 mới</option>
             <option value="2">HSK 2</option>
           </select>
           <select id="type-lesson-select" onchange="loadTypingPool()"></select>
@@ -1036,11 +1082,12 @@ input, select, textarea { font-family: inherit; }
     <section id="tab-radicals" class="tab-section">
       <div class="clean-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
         <div>
-          <strong style="font-size:16px">🧩 30 Bộ Thủ Cốt Lõi</strong>
+          <strong style="font-size:16px">🧩 214 Bộ Thủ</strong>
           <div style="font-size:12px;color:var(--muted)">Nắm bộ thủ giúp đoán nghĩa và nhớ mặt chữ nhanh gấp đôi.</div>
         </div>
         <button id="btn-rad-quiz" class="btn btn-sm btn-red" onclick="toggleRadicalQuiz()">🎮 Chơi Quiz</button>
       </div>
+      <div style="display:flex;gap:8px;margin:8px 0"><select onchange="radF=this.value;renderRadicals()" style="flex:1"><option value="top">50 bộ hay gặp</option><option value="all">Tất cả 214</option><option value="1">1 nét</option><option value="2">2 nét</option><option value="3">3 nét</option><option value="4">4 nét</option><option value="5">5 nét</option><option value="6">6 nét</option><option value="7">7 nét</option><option value="8">8 nét</option><option value="9">9 nét</option><option value="10">10 nét</option><option value="11">11 nét</option><option value="12">12 nét</option><option value="13">13 nét</option><option value="14">14 nét</option><option value="15">15 nét</option><option value="16">16 nét</option><option value="17">17 nét</option></select><input placeholder="Tìm: thủy, shui, 氵" oninput="radQ=this.value;renderRadicals()" style="flex:2;min-width:0"></div>
       <div id="radical-quiz-box" class="hidden"></div>
       <div id="radicals-grid" class="rad-grid"></div>
     </section>
@@ -1048,7 +1095,7 @@ input, select, textarea { font-family: inherit; }
     <!-- ==================== TAB 7: 12 NGỮ PHÁP ==================== -->
     <section id="tab-grammar" class="tab-section">
       <div class="clean-card">
-        <strong style="font-size:16px">📖 12 Điểm Ngữ Pháp Trọng Tâm (Giáo trình Hán Ngữ 1)</strong>
+        <strong style="font-size:16px">📖 Ngữ Pháp Trọng Tâm</strong>
         <div style="font-size:12px;color:var(--muted);margin-top:2px">Chạm vào từng ví dụ để nghe phát âm chuẩn tiếng Trung.</div>
       </div>
       <div id="grammar-list"></div>
@@ -1163,7 +1210,7 @@ input, select, textarea { font-family: inherit; }
       <div>
         <label class="field-label">Cấp HSK</label>
         <select id="imp-hsk" class="field-input">
-          <option value="1">HSK 1</option><option value="2" selected>HSK 2</option>
+          <option value="1">HSK 1 cũ</option><option value="1.5">HSK 1 mới</option><option value="2" selected>HSK 2</option>
           <option value="3">HSK 3</option><option value="4">HSK 4</option>
           <option value="5">HSK 5</option><option value="6">HSK 6</option>
         </select>
@@ -1211,7 +1258,21 @@ const LESSONS_META = [
   { hsk: 1, lesson: 13, title: '这是不是中药 (Đây có phải thuốc Đông y không?)' },
   { hsk: 1, lesson: 14, title: '你的车是新的还是旧的 (Xe của bạn mới hay cũ?)' },
   { hsk: 1, lesson: 15, title: '你们公司有多少职员 (Công ty bạn có bao nhiêu nhân viên?)' },
-  { hsk: 2, lesson: 1, title: 'HSK 2 Mẫu: Đời sống & Du lịch' }
+  {"hsk":2,"lesson":1,"title":"她请我们吃了北京烤鸭 (Cô ấy mời chúng tôi ăn vịt quay Bắc Kinh)"},
+  {"hsk":2,"lesson":2,"title":"还是打车去北大吧 (Hay là bắt taxi đến Đại học Bắc Kinh đi)"},
+  {"hsk":2,"lesson":3,"title":"我想去西安旅游 (Tôi muốn đi Tây An du lịch)"},
+  {"hsk":2,"lesson":4,"title":"你穿红色的很好看 (Bạn mặc màu đỏ rất đẹp)"},
+  {"hsk":2,"lesson":5,"title":"第一次去中国朋友家 (Lần đầu đến nhà bạn người Trung Quốc)"},
+  {"hsk":2,"lesson":6,"title":"小雪，生日快乐 (Tiểu Tuyết, sinh nhật vui vẻ)"},
+  {"hsk":2,"lesson":7,"title":"他篮球打得很好 (Anh ấy chơi bóng rổ rất giỏi)"},
+  {"hsk":2,"lesson":8,"title":"虽然你忘了，但是我记得 (Tuy bạn quên rồi nhưng tôi vẫn nhớ)"},
+  {"hsk":2,"lesson":9,"title":"我去买杯奶茶 (Tôi đi mua cốc trà sữa)"},
+  {"hsk":2,"lesson":10,"title":"就要考试了 (Sắp thi rồi)"},
+  {"hsk":2,"lesson":11,"title":"我最喜欢吃中国菜 (Tôi thích ăn món Trung nhất)"},
+  {"hsk":2,"lesson":12,"title":"这里比北京冷多了 (Ở đây lạnh hơn Bắc Kinh nhiều)"},
+  {"hsk":2,"lesson":13,"title":"我们爱上中文课 (Chúng tôi thích học tiết tiếng Trung)"},
+  {"hsk":2,"lesson":14,"title":"一个人过年多没意思啊 (Một mình đón Tết thì chán biết mấy)"},
+  {"hsk":2,"lesson":15,"title":"我想再去一次中国 (Tôi muốn đến Trung Quốc thêm lần nữa)"}
 ];
 
 // Format: [hz, py, vi, lesson, topic, tip, ex, hsk?]
@@ -1556,18 +1617,18 @@ const RAW_VOCAB = [
   ["员","yuán","nhân viên, thành viên",15,"Con người","口 + 贝","职员、营业员"],
 
   // === HSK 2 MẪU ===
-  ["旅游","lǚyóu","du lịch",1,"Du lịch","旅 + 游","去中国旅游。",2],
-  ["天气","tiānqì","thời tiết",1,"Thời tiết","天 + 气","天气很好。",2],
-  ["准备","zhǔnbèi","chuẩn bị",1,"Học tập","准 + 备","准备考试。",2],
-  ["希望","xīwàng","hy vọng",1,"Giao tiếp","希 + 望","我希望去北京。",2],
-  ["快乐","kuàilè","vui vẻ, hạnh phúc",1,"Cảm xúc","快 + 乐","生日快乐！",2],
-  ["运动","yùndòng","thể thao, vận động",1,"Sức khỏe","运 + 动","每天做运动。",2],
-  ["好吃","hǎochī","ngon (đồ ăn)",1,"Ẩm thực","好 + 吃","面条很好吃。",2],
-  ["考试","kǎoshì","thi cử, kỳ thi",1,"Học tập","考 + 试","准备HSK考试。",2]
 ];
 
+// HSK 2 (15 bài) - theo vở Tập viết HSK2
+RAW_VOCAB.push(...[["就","jiù","liền, thì",1,"HSK 2","","",2],["给","gěi","cho",1,"HSK 2","","",2],["让","ràng","để, bảo (ai làm)",1,"HSK 2","","",2],["接","jiē","đón, nhận",1,"HSK 2","","",2],["次","cì","lần",1,"HSK 2","","",2],["旅游","lǚyóu","du lịch",1,"HSK 2","","",2],["帮忙","bāngmáng","giúp một tay",1,"HSK 2","","",2],["不好意思","bù","hǎoyìsi ngại quá, xin lỗi",1,"HSK 2","","",2],["已经","yǐjīng","đã",1,"HSK 2","","",2],["那","nà","vậy thì, kia",1,"HSK 2","","",2],["介绍","jièshào","giới thiệu",1,"HSK 2","","",2],["有时","yǒushí","có lúc",1,"HSK 2","","",2],["懂","dǒng","hiểu",1,"HSK 2","","",2],["意思","yìsi","ý nghĩa",1,"HSK 2","","",2],["北京烤鸭","Běijīng","kǎoyā vịt quay Bắc Kinh",1,"HSK 2","","",2],["公交车","gōngjiāochē","xe buýt",2,"HSK 2","","",2],["但","dàn","nhưng",2,"HSK 2","","",2],["车站","chēzhàn","bến xe, trạm",2,"HSK 2","","",2],["远","yuǎn","xa",2,"HSK 2","","",2],["打车","dǎchē","bắt taxi",2,"HSK 2","","",2],["还是","háishi","hay là",2,"HSK 2","","",2],["北京大学","Běijīng","Dàxué Đại học Bắc Kinh",2,"HSK 2","","",2],["啊","a","trợ từ cảm thán",2,"HSK 2","","",2],["万","wàn","mười nghìn",2,"HSK 2","","",2],["名","míng","tên, lượng từ chỉ người",2,"HSK 2","","",2],["晚上","wǎnshang","buổi tối",2,"HSK 2","","",2],["外国","wàiguó","nước ngoài",2,"HSK 2","","",2],["间","jiān","lượng từ cho phòng",2,"HSK 2","","",2],["教室","jiàoshì","phòng học",2,"HSK 2","","",2],["票","piào","vé",2,"HSK 2","","",2],["别","bié","đừng",2,"HSK 2","","",2],["过来","guòlái","qua đây",2,"HSK 2","","",2],["回来","huílái","trở về (lại đây)",3,"HSK 2","","",2],["这么","zhème","thế này",3,"HSK 2","","",2],["完","wán","xong, hết",3,"HSK 2","","",2],["一起","yìqǐ","cùng nhau",3,"HSK 2","","",2],["出去","chūqù","đi ra",3,"HSK 2","","",2],["洗","xǐ","rửa, giặt",3,"HSK 2","","",2],["自己","zìjǐ","tự mình",3,"HSK 2","","",2],["拿","ná","cầm, lấy",3,"HSK 2","","",2],["手","shǒu","tay",3,"HSK 2","","",2],["为什么","wèishénme","tại sao",3,"HSK 2","","",2],["不错","búcuò","không tệ",3,"HSK 2","","",2],["送","sòng","tặng, tiễn",3,"HSK 2","","",2],["回去","huíqù","trở về (đi)",3,"HSK 2","","",2],["每","měi","mỗi",3,"HSK 2","","",2],["累","lèi","mệt",3,"HSK 2","","",2],["过","guo","từng (trải nghiệm)",4,"HSK 2","","",2],["商场","shāngchǎng","trung tâm thương mại",4,"HSK 2","","",2],["进去","jìnqù","đi vào",4,"HSK 2","","",2],["条","tiáo","lượng từ cho quần, váy",4,"HSK 2","","",2],["裤子","kùzi","quần",4,"HSK 2","","",2],["白色","báisè","màu trắng",4,"HSK 2","","",2],["因为","yīnwèi","bởi vì",4,"HSK 2","","",2],["试","shì","thử",4,"HSK 2","","",2],["红色","hóngsè","màu đỏ",4,"HSK 2","","",2],["所以","suǒyǐ","cho nên",4,"HSK 2","","",2],["书包","shūbāo","cặp sách",4,"HSK 2","","",2],["过去","guòqù","đi qua",4,"HSK 2","","",2],["绿色","lǜsè","màu xanh lá",4,"HSK 2","","",2],["黑色","hēisè","màu đen",4,"HSK 2","","",2],["更","gèng","càng, hơn",4,"HSK 2","","",2],["颜色","yánsè","màu sắc",4,"HSK 2","","",2],["快","kuài","nhanh",5,"HSK 2","","",2],["下来","xiàlái","đi xuống (lại đây)",5,"HSK 2","","",2],["上来","shànglái","đi lên (lại đây)",5,"HSK 2","","",2],["上去","shàngqù","đi lên (đi)",5,"HSK 2","","",2],["下面","xiàmiàn","bên dưới",5,"HSK 2","","",2],["面","miàn","mì",5,"HSK 2","","",2],["等","děng","đợi",5,"HSK 2","","",2],["一会儿","yíhuìr","một lát",5,"HSK 2","","",2],["下去","xiàqù","đi xuống",5,"HSK 2","","",2],["进来","jìnlái","đi vào (lại đây)",5,"HSK 2","","",2],["爷爷","yéye","ông nội",5,"HSK 2","","",2],["奶奶","nǎinai","bà nội",5,"HSK 2","","",2],["礼物","lǐwù","quà",5,"HSK 2","","",2],["准备","zhǔnbèi","chuẩn bị",5,"HSK 2","","",2],["奶茶","nǎichá","trà sữa",5,"HSK 2","","",2],["跟","gēn","với, theo",5,"HSK 2","","",2],["走","zǒu","đi",5,"HSK 2","","",2],["酒店","jiǔdiàn","khách sạn",5,"HSK 2","","",2],["生日","shēngrì","sinh nhật",6,"HSK 2","","",2],["忘","wàng","quên",6,"HSK 2","","",2],["画","huà","vẽ, bức tranh",6,"HSK 2","","",2],["画笔","huàbǐ","bút vẽ",6,"HSK 2","","",2],["蛋糕","dàngāo","bánh ga tô",6,"HSK 2","","",2],["快乐","kuàilè","vui vẻ",6,"HSK 2","","",2],["打开","dǎkāi","mở ra",6,"HSK 2","","",2],["长","cháng","dài",6,"HSK 2","","",2],["鱼","yú","cá",6,"HSK 2","","",2],["肉","ròu","thịt",6,"HSK 2","","",2],["过","guò","trải qua, đón (lễ)",6,"HSK 2","","",2],["地","de","trợ từ trạng ngữ",6,"HSK 2","","",2],["床","chuáng","giường",6,"HSK 2","","",2],["舒服","shūfu","thoải mái",6,"HSK 2","","",2],["从","cóng","từ",7,"HSK 2","","",2],["往","wǎng","về phía",7,"HSK 2","","",2],["跑","pǎo","chạy",7,"HSK 2","","",2],["打","dǎ","đánh, chơi",7,"HSK 2","","",2],["篮球","lánqiú","bóng rổ",7,"HSK 2","","",2],["运动","yùndòng","vận động, thể thao",7,"HSK 2","","",2],["踢","tī","đá",7,"HSK 2","","",2],["足球","zúqiú","bóng đá",7,"HSK 2","","",2],["球","qiú","quả bóng",7,"HSK 2","","",2],["得","de","trợ từ bổ ngữ",7,"HSK 2","","",2],["跑步","pǎobù","chạy bộ",7,"HSK 2","","",2],["游泳","yóuyǒng","bơi lội",7,"HSK 2","","",2],["游","yóu","bơi, đi chơi",7,"HSK 2","","",2],["手表","shǒubiǎo","đồng hồ đeo tay",8,"HSK 2","","",2],["左边","zuǒbian","bên trái",8,"HSK 2","","",2],["左","zuǒ","trái",8,"HSK 2","","",2],["比","bǐ","so với",8,"HSK 2","","",2],["右边","yòubian","bên phải",8,"HSK 2","","",2],["右","yòu","phải",8,"HSK 2","","",2],["记得","jìde","nhớ",8,"HSK 2","","",2],["爱情片","àiqíngpiàn","phim tình cảm",8,"HSK 2","","",2],["有意思","yǒuyìsi","thú vị",8,"HSK 2","","",2],["点","diǎn","gọi món, giờ",8,"HSK 2","","",2],["虽然","suīrán","tuy rằng",8,"HSK 2","","",2],["但是","dànshì","nhưng",8,"HSK 2","","",2],["花","huā","hoa",8,"HSK 2","","",2],["妻子","qīzi","vợ",8,"HSK 2","","",2],["丈夫","zhàngfu","chồng",8,"HSK 2","","",2],["饭馆","fànguǎn","quán ăn",8,"HSK 2","","",2],["坏","huài","hỏng, xấu",9,"HSK 2","","",2],["旁边","pángbiān","bên cạnh",9,"HSK 2","","",2],["男孩儿","nánháir","cậu bé",9,"HSK 2","","",2],["这样","zhèyàng","như thế này",9,"HSK 2","","",2],["个子","gèzi","vóc dáng",9,"HSK 2","","",2],["那么","nàme","như vậy",9,"HSK 2","","",2],["高","gāo","cao",9,"HSK 2","","",2],["门口","ménkǒu","cửa ra vào",9,"HSK 2","","",2],["咖啡","kāfēi","cà phê",9,"HSK 2","","",2],["离","lí","cách",9,"HSK 2","","",2],["近","jìn","gần",9,"HSK 2","","",2],["走路","zǒulù","đi bộ",9,"HSK 2","","",2],["周","zhōu","tuần",9,"HSK 2","","",2],["开学","kāixué","khai giảng",10,"HSK 2","","",2],["门","mén","cửa",10,"HSK 2","","",2],["后面","hòumiàn","phía sau",10,"HSK 2","","",2],["笔","bǐ","bút",10,"HSK 2","","",2],["帮","bāng","giúp",10,"HSK 2","","",2],["考试","kǎoshì","thi, kỳ thi",10,"HSK 2","","",2],["词","cí","từ",10,"HSK 2","","",2],["本子","běnzi","vở",10,"HSK 2","","",2],["错","cuò","sai",10,"HSK 2","","",2],["题","tí","câu hỏi, đề",10,"HSK 2","","",2],["考","kǎo","thi",10,"HSK 2","","",2],["快要","kuàiyào","sắp",10,"HSK 2","","",2],["笑","xiào","cười",10,"HSK 2","","",2],["头","tóu","đầu",11,"HSK 2","","",2],["疼","téng","đau",11,"HSK 2","","",2],["经常","jīngcháng","thường xuyên",11,"HSK 2","","",2],["动","dòng","động, cử động",11,"HSK 2","","",2],["着","zhe","trợ từ tiếp diễn",11,"HSK 2","","",2],["路上","lùshang","trên đường",11,"HSK 2","","",2],["慢","màn","chậm",11,"HSK 2","","",2],["进","jìn","vào",11,"HSK 2","","",2],["药","yào","thuốc",11,"HSK 2","","",2],["身体","shēntǐ","cơ thể, sức khỏe",11,"HSK 2","","",2],["时","shí","lúc, khi",11,"HSK 2","","",2],["最","zuì","nhất",11,"HSK 2","","",2],["药店","yàodiàn","hiệu thuốc",11,"HSK 2","","",2],["事情","shìqing","sự việc",12,"HSK 2","","",2],["晴","qíng","trời nắng",12,"HSK 2","","",2],["正","zhèng","đang",12,"HSK 2","","",2],["外面","wàimiàn","bên ngoài",12,"HSK 2","","",2],["阴","yīn","trời âm u",12,"HSK 2","","",2],["从小","cóngxiǎo","từ nhỏ",12,"HSK 2","","",2],["地铁","dìtiě","tàu điện ngầm",12,"HSK 2","","",2],["楼","lóu","tòa nhà, tầng",12,"HSK 2","","",2],["站","zhàn","trạm",12,"HSK 2","","",2],["小时候","xiǎoshíhou","hồi nhỏ",12,"HSK 2","","",2],["好","hǎo","tốt, hay",12,"HSK 2","","",2],["新年","xīnnián","năm mới",13,"HSK 2","","",2],["教","jiāo","dạy",13,"HSK 2","","",2],["花","huā","tiêu (tiền, thời gian)",13,"HSK 2","","",2],["希望","xīwàng","hy vọng",13,"HSK 2","","",2],["上面","shàngmiàn","bên trên",13,"HSK 2","","",2],["洗手间","xǐshǒujiān","nhà vệ sinh",13,"HSK 2","","",2],["里面","lǐmiàn","bên trong",13,"HSK 2","","",2],["可能","kěnéng","có thể",13,"HSK 2","","",2],["上网","shàngwǎng","lên mạng",13,"HSK 2","","",2],["那样","nàyàng","như thế kia",13,"HSK 2","","",2],["告诉","gàosu","nói cho biết",13,"HSK 2","","",2],["班","bān","lớp",13,"HSK 2","","",2],["站","zhàn","đứng",14,"HSK 2","","",2],["包","bāo","túi, gói",14,"HSK 2","","",2],["过年","guònián","đón Tết",14,"HSK 2","","",2],["没意思","méiyìsi","chán",14,"HSK 2","","",2],["位","wèi","vị (lượng từ lịch sự)",14,"HSK 2","","",2],["前面","qiánmiàn","phía trước",14,"HSK 2","","",2],["房子","fángzi","nhà",14,"HSK 2","","",2],["小孩儿","xiǎoháir","trẻ con",14,"HSK 2","","",2],["女孩儿","nǚháir","bé gái",14,"HSK 2","","",2],["姓","xìng","họ",14,"HSK 2","","",2],["眼睛","yǎnjing","mắt",14,"HSK 2","","",2],["跳舞","tiàowǔ","nhảy múa",14,"HSK 2","","",2],["姓名","xìngmíng","họ tên",15,"HSK 2","","",2],["出国","chūguó","ra nước ngoài",15,"HSK 2","","",2],["门票","ménpiào","vé vào cửa",15,"HSK 2","","",2],["高中","gāozhōng","cấp ba",15,"HSK 2","","",2],["出门","chūmén","ra ngoài",15,"HSK 2","","",2],["路","lù","đường",15,"HSK 2","","",2],["颐和园","Yíhéyuán","Di Hoà Viên",15,"HSK 2","","",2],["机场","jīchǎng","sân bay",15,"HSK 2","","",2],["机票","jīpiào","vé máy bay",15,"HSK 2","","",2],["飞","fēi","bay",15,"HSK 2","","",2],["好像","hǎoxiàng","hình như",15,"HSK 2","","",2],["鸟","niǎo","chim",15,"HSK 2","","",2]]);
+
+RAW_VOCAB.push(...[["你好","nǐ hǎo","xin chào",1,"HSK1 mới","","",1.5],["王老师","wánglǎoshī","thầy/cô Vương",1,"HSK1 mới","","",1.5],["大家","dàjiā","mọi người",1,"HSK1 mới","","",1.5],["好","hǎo","tốt, khỏe, ngon",1,"HSK1 mới","","",1.5],["学生","xuésheng","học sinh, sinh viên",1,"HSK1 mới","","",1.5],["们","men","(hậu tố số nhiều)",1,"HSK1 mới","","",1.5],["老师","lǎoshī","thầy giáo, cô giáo",1,"HSK1 mới","","",1.5],["您","nín","ngài, ông, bà (kính trọng)",1,"HSK1 mới","","",1.5],["你们","nǐmen","các bạn, các anh chị",1,"HSK1 mới","","",1.5],["谢谢","xièxie","cảm ơn",1,"HSK1 mới","","",1.5],["不客气","bú kèqi","đừng khách sáo",1,"HSK1 mới","","",1.5],["同学","tóngxué","bạn học",1,"HSK1 mới","","",1.5],["再见","zàijiàn","tạm biệt",1,"HSK1 mới","","",1.5],["请问","qǐngwèn","xin hỏi",2,"HSK1 mới","","",1.5],["你","nǐ","bạn, anh, chị (ngôi 2)",2,"HSK1 mới","","",1.5],["叫","jiào","gọi là, tên là",2,"HSK1 mới","","",1.5],["什么","shénme","cái gì",2,"HSK1 mới","","",1.5],["名字","míngzi","tên",2,"HSK1 mới","","",1.5],["我","wǒ","tôi, mình",2,"HSK1 mới","","",1.5],["不","bù","không (phủ định)",2,"HSK1 mới","","",1.5],["是","shì","là",2,"HSK1 mới","","",1.5],["对不起","duìbuqǐ","xin lỗi",2,"HSK1 mới","","",1.5],["没关系","méi guānxi","không có gì, không sao",2,"HSK1 mới","","",1.5],["没事","méishì","không sao",2,"HSK1 mới","","",1.5],["很","hěn","rất",2,"HSK1 mới","","",1.5],["高兴","gāoxìng","vui",2,"HSK1 mới","","",1.5],["认识","rènshi","quen biết",2,"HSK1 mới","","",1.5],["也","yě","cũng",2,"HSK1 mới","","",1.5],["人","rén","người",3,"HSK1 mới","","",1.5],["的","de","của (trợ từ sở hữu)",3,"HSK1 mới","","",1.5],["中国","Zhōngguó","Trung Quốc",3,"HSK1 mới","","",1.5],["法国","Fǎguó","nước Pháp",3,"HSK1 mới","","",1.5],["中文","Zhōngwén","tiếng Trung (văn viết)",3,"HSK1 mới","","",1.5],["这","zhè","đây, này",3,"HSK1 mới","","",1.5],["谁","shéi","ai",3,"HSK1 mới","","",1.5],["女朋友","nǚpéngyǒu","bạn gái",3,"HSK1 mới","","",1.5],["哪","nǎ","nào",3,"HSK1 mới","","",1.5],["国","guó","nước, quốc gia",3,"HSK1 mới","","",1.5],["她","tā","cô ấy, chị ấy",3,"HSK1 mới","","",1.5],["泰国","tàiguó","Thái Lan",3,"HSK1 mới","","",1.5],["喂","wèi","alô",3,"HSK1 mới","","",1.5],["姐姐","jiějie","chị gái",3,"HSK1 mới","","",1.5],["工作","gōngzuò","công việc; làm việc",3,"HSK1 mới","","",1.5],["还","hái","còn, vẫn",3,"HSK1 mới","","",1.5],["忙","máng","bận, bận rộn",3,"HSK1 mới","","",1.5],["吗","ma","không? (trợ từ hỏi)",3,"HSK1 mới","","",1.5],["对","duì","đúng",3,"HSK1 mới","","",1.5],["太","tài","quá, lắm",3,"HSK1 mới","","",1.5],["我们","wǒmen","chúng tôi, chúng ta",3,"HSK1 mới","","",1.5],["想","xiǎng","muốn, nhớ",3,"HSK1 mới","","",1.5],["有","yǒu","có",4,"HSK1 mới","","",1.5],["多少","duōshao","bao nhiêu",4,"HSK1 mới","","",1.5],["个","gè","cái, chiếc (lượng từ chung)",4,"HSK1 mới","","",1.5],["哥哥","gēge","anh trai",4,"HSK1 mới","","",1.5],["呢","ne","đấy, nhé; còn... thì sao?",4,"HSK1 mới","","",1.5],["没有","méiyǒu","không có",4,"HSK1 mới","","",1.5],["家","jiā","nhà, gia đình; (lượng từ công ty)",4,"HSK1 mới","","",1.5],["几","jǐ","mấy (hỏi số ít)",4,"HSK1 mới","","",1.5],["口","kǒu","miệng; lượng từ nhân khẩu",4,"HSK1 mới","","",1.5],["爸爸","bàba","bố, ba",4,"HSK1 mới","","",1.5],["妈妈","māma","mẹ, má",4,"HSK1 mới","","",1.5],["妹妹","mèimei","em gái",4,"HSK1 mới","","",1.5],["和","hé","và",4,"HSK1 mới","","",1.5],["儿子","érzi","con trai",4,"HSK1 mới","","",1.5],["孩子","háizi","trẻ con",4,"HSK1 mới","","",1.5],["女儿","nǚér","con gái",4,"HSK1 mới","","",1.5],["岁","suì","tuổi",4,"HSK1 mới","","",1.5],["他","tā","anh ấy, ông ấy",4,"HSK1 mới","","",1.5],["今年","jīnnián","năm nay",4,"HSK1 mới","","",1.5],["多","duō","nhiều, bao (nhiêu tuổi)",4,"HSK1 mới","","",1.5],["大","dà","to, lớn",4,"HSK1 mới","","",1.5],["今天","jīntiān","hôm nay",5,"HSK1 mới","","",1.5],["号","hào","số (phòng, nhà, ngày)",5,"HSK1 mới","","",1.5],["月","yuè","tháng",5,"HSK1 mới","","",1.5],["日","rì","ngày, mặt trời",5,"HSK1 mới","","",1.5],["星期","xīngqī","tuần, thứ",5,"HSK1 mới","","",1.5],["星期日","xīngqīrì","Chủ nhật (trang trọng)",5,"HSK1 mới","","",1.5],["星期天","xīngqītiān","Chủ nhật (= 星期日)",5,"HSK1 mới","","",1.5],["休息","xiūxi","nghỉ ngơi",5,"HSK1 mới","","",1.5],["会","huì","biết, sẽ",5,"HSK1 mới","","",1.5],["做饭","zuòfàn","nấu cơm",5,"HSK1 mới","","",1.5],["做","zuò","làm",5,"HSK1 mới","","",1.5],["面条儿","miàntiáoér","mì sợi",5,"HSK1 mới","","",1.5],["饺子","jiǎozi","sủi cảo, bánh chẻo",5,"HSK1 mới","","",1.5],["一些","yìxiē","một vài, một ít",5,"HSK1 mới","","",1.5],["菜","cài","món ăn, rau",5,"HSK1 mới","","",1.5],["下班","xiàbān","tan làm",5,"HSK1 mới","","",1.5],["新","xīn","mới",5,"HSK1 mới","","",1.5],["电脑","diànnǎo","máy tính",5,"HSK1 mới","","",1.5],["真","zhēn","thật",5,"HSK1 mới","","",1.5],["好看","hǎokàn","đẹp",5,"HSK1 mới","","",1.5],["喜欢","xǐhuan","thích",5,"HSK1 mới","","",1.5],["它","tā","nó (đồ vật, con vật)",5,"HSK1 mới","","",1.5],["手机","shǒujī","điện thoại di động",6,"HSK1 mới","","",1.5],["电话","diànhuà","điện thoại",6,"HSK1 mới","","",1.5],["明天","míngtiān","ngày mai",6,"HSK1 mới","","",1.5],["去","qù","đi",6,"HSK1 mới","","",1.5],["哪儿","nǎr","ở đâu, đâu",6,"HSK1 mới","","",1.5],["超市","chāoshì","siêu thị",6,"HSK1 mới","","",1.5],["买","mǎi","mua",6,"HSK1 mới","","",1.5],["东西","dōngxi","đồ đạc, thứ, món đồ",6,"HSK1 mới","","",1.5],["些","xiē","một vài",6,"HSK1 mới","","",1.5],["牛奶","niúnǎi","sữa bò",6,"HSK1 mới","","",1.5],["吃","chī","ăn",6,"HSK1 mới","","",1.5],["晚饭","wǎnfàn","bữa tối",6,"HSK1 mới","","",1.5],["那边","nàbiān","bên kia",6,"HSK1 mới","","",1.5],["包子","bāozi","bánh bao có nhân",6,"HSK1 mới","","",1.5],["非常","fēicháng","vô cùng",6,"HSK1 mới","","",1.5],["好吃","hǎochī","ngon",6,"HSK1 mới","","",1.5],["米饭","mǐfàn","cơm trắng",6,"HSK1 mới","","",1.5],["怎么","zěnme","như thế nào, sao",6,"HSK1 mới","","",1.5],["坐","zuò","ngồi",6,"HSK1 mới","","",1.5],["出租车","chūzūchē","xe taxi",6,"HSK1 mới","","",1.5],["西安饭店","xīānfàndiàn","khách sạn Tây An",6,"HSK1 mới","","",1.5],["现在","xiànzài","bây giờ",7,"HSK1 mới","","",1.5],["点","diǎn","giờ",7,"HSK1 mới","","",1.5],["早上","zǎoshàng","buổi sáng",7,"HSK1 mới","","",1.5],["上午","shàngwǔ","buổi sáng",7,"HSK1 mới","","",1.5],["分","fēn","xu (= 0.01 tệ)",7,"HSK1 mới","","",1.5],["课","kè","tiết học",7,"HSK1 mới","","",1.5],["下午","xiàwǔ","buổi chiều",7,"HSK1 mới","","",1.5],["见","jiàn","gặp, thấy",7,"HSK1 mới","","",1.5],["吧","ba","nhé, đi (thương lượng)",7,"HSK1 mới","","",1.5],["电影院","diànyǐngyuàn","rạp phim",7,"HSK1 mới","","",1.5],["看","kàn","nhìn, xem",7,"HSK1 mới","","",1.5],["电影","diànyǐng","phim",7,"HSK1 mới","","",1.5],["事","shì","việc",7,"HSK1 mới","","",1.5],["上课","shàngkè","lên lớp",7,"HSK1 mới","","",1.5],["半","bàn","rưỡi, nửa",7,"HSK1 mới","","",1.5],["下课","xiàkè","tan học",7,"HSK1 mới","","",1.5],["在","zài","ở, tại, có mặt",7,"HSK1 mới","","",1.5],["里","lǐ","bên trong",7,"HSK1 mới","","",1.5],["晚上","wǎnshàng","buổi tối",7,"HSK1 mới","","",1.5],["医院","yīyuàn","bệnh viện",7,"HSK1 mới","","",1.5],["上班","shàngbān","đi làm",7,"HSK1 mới","","",1.5],["店","diàn","cửa hàng",7,"HSK1 mới","","",1.5],["分钟","fēnzhōng","phút",7,"HSK1 mới","","",1.5],["后","hòu","sau",7,"HSK1 mới","","",1.5],["房间","fángjiān","phòng",8,"HSK1 mới","","",1.5],["外","wài","ngoài",8,"HSK1 mới","","",1.5],["只","zhǐ","chỉ",8,"HSK1 mới","","",1.5],["小","xiǎo","nhỏ, bé",8,"HSK1 mới","","",1.5],["猫","māo","mèo",8,"HSK1 mới","","",1.5],["没","méi","không, chưa",8,"HSK1 mới","","",1.5],["看见","kànjiàn","nhìn thấy",8,"HSK1 mới","","",1.5],["桌子","zhuōzi","cái bàn",8,"HSK1 mới","","",1.5],["下","xià","dưới",8,"HSK1 mới","","",1.5],["漂亮","piàoliang","xinh đẹp",8,"HSK1 mới","","",1.5],["学校","xuéxiào","trường học",8,"HSK1 mới","","",1.5],["书店","shūdiàn","hiệu sách",8,"HSK1 mới","","",1.5],["前","qián","trước",8,"HSK1 mới","","",1.5],["能","néng","có thể",8,"HSK1 mới","","",1.5],["到","dào","đến",8,"HSK1 mới","","",1.5],["午饭","wǔfàn","bữa trưa",8,"HSK1 mới","","",1.5],["饭","fàn","cơm, bữa ăn",8,"HSK1 mới","","",1.5],["病人","bìngrén","bệnh nhân",8,"HSK1 mới","","",1.5],["医生","yīshēng","bác sĩ",8,"HSK1 mới","","",1.5],["胡","hú","họ Hồ",8,"HSK1 mới","","",1.5],["前边","qiánbiān","phía trước",9,"HSK1 mới","","",1.5],["边","biān","bên, phía",9,"HSK1 mới","","",1.5],["那个","nàge","cái kia",9,"HSK1 mới","","",1.5],["外边","wàibiān","bên ngoài",9,"HSK1 mới","","",1.5],["椅子","yǐzi","cái ghế",9,"HSK1 mới","","",1.5],["本","běn","quyển, cuốn (sách, vở)",9,"HSK1 mới","","",1.5],["书","shū","sách",9,"HSK1 mới","","",1.5],["那","nà","kia, đó",9,"HSK1 mới","","",1.5],["第","dì","thứ (số thứ tự)",9,"HSK1 mới","","",1.5],["学习","xuéxí","học tập",9,"HSK1 mới","","",1.5],["白天","báitiān","ban ngày",9,"HSK1 mới","","",1.5],["读书","dúshū","đọc sách, đi học",9,"HSK1 mới","","",1.5],["朋友","péngyou","bạn bè",9,"HSK1 mới","","",1.5],["唱","chàng","hát",9,"HSK1 mới","","",1.5],["歌","gē","bài hát",9,"HSK1 mới","","",1.5],["好听","hǎotīng","hay (nghe)",9,"HSK1 mới","","",1.5],["电视","diànshì","tivi",9,"HSK1 mới","","",1.5],["狗","gǒu","chó",9,"HSK1 mới","","",1.5],["玩","wán","chơi",9,"HSK1 mới","","",1.5],["杯子","bēizi","cái cốc",10,"HSK1 mới","","",1.5],["售货员","shòuhuòyuán","nhân viên bán hàng",10,"HSK1 mới","","",1.5],["这边","zhèbiān","bên này",10,"HSK1 mới","","",1.5],["钱","qián","tiền",10,"HSK1 mới","","",1.5],["这些","zhèxiē","những cái này",10,"HSK1 mới","","",1.5],["块","kuài","đồng, tệ (khẩu ngữ)",10,"HSK1 mới","","",1.5],["那些","nàxiē","những cái kia",10,"HSK1 mới","","",1.5],["这儿","zhèr","ở đây",10,"HSK1 mới","","",1.5],["水果","shuǐguǒ","hoa quả, trái cây",10,"HSK1 mới","","",1.5],["少","shǎo","ít",10,"HSK1 mới","","",1.5],["斤","jīn","cân TQ (= 500g)",10,"HSK1 mới","","",1.5],["苹果","píngguǒ","quả táo",10,"HSK1 mới","","",1.5],["便宜","piányi","rẻ (giá cả)",10,"HSK1 mới","","",1.5],["商店","shāngdiàn","cửa hàng",10,"HSK1 mới","","",1.5],["衣服","yīfu","quần áo",10,"HSK1 mới","","",1.5],["件","jiàn","chiếc, bộ (lượng từ quần áo)",10,"HSK1 mới","","",1.5],["元","yuán","đồng, tệ (văn viết)",10,"HSK1 mới","","",1.5],["怎么样","zěnmeyàng","thế nào, ra sao",10,"HSK1 mới","","",1.5],["贵","guì","đắt",10,"HSK1 mới","","",1.5],["穿","chuān","mặc",10,"HSK1 mới","","",1.5],["女","nǚ","nữ, phụ nữ",10,"HSK1 mới","","",1.5],["男","nán","nam, đàn ông",10,"HSK1 mới","","",1.5],["时候","shíhou","lúc, khi",11,"HSK1 mới","","",1.5],["饭店","fàndiàn","khách sạn, nhà hàng",11,"HSK1 mới","","",1.5],["知道","zhīdào","biết",11,"HSK1 mới","","",1.5],["正在","zhèngzài","đang",11,"HSK1 mới","","",1.5],["找","zhǎo","thối lại tiền; tìm",11,"HSK1 mới","","",1.5],["开车","kāichē","lái xe",11,"HSK1 mới","","",1.5],["车","chē","xe cộ",11,"HSK1 mới","","",1.5],["读","dú","đọc",11,"HSK1 mới","","",1.5],["大学","dàxué","đại học",11,"HSK1 mới","","",1.5],["大学生","dàxuéshēng","sinh viên",11,"HSK1 mới","","",1.5],["学","xué","học",11,"HSK1 mới","","",1.5],["医","yī","y, chữa bệnh",11,"HSK1 mới","","",1.5],["弟弟","dìdi","em trai",11,"HSK1 mới","","",1.5],["起床","qǐchuáng","thức dậy",11,"HSK1 mới","","",1.5],["睡觉","shuìjiào","ngủ",11,"HSK1 mới","","",1.5],["那里","nàlǐ","chỗ kia",11,"HSK1 mới","","",1.5],["哪里","nǎlǐ","ở đâu",11,"HSK1 mới","","",1.5],["昨天","zuótiān","hôm qua",11,"HSK1 mới","","",1.5],["问","wèn","hỏi",11,"HSK1 mới","","",1.5],["说","shuō","nói",11,"HSK1 mới","","",1.5],["要","yào","muốn, cần, gọi món",11,"HSK1 mới","","",1.5],["小朋友","xiǎopéngyǒu","bạn nhỏ",11,"HSK1 mới","","",1.5],["天气","tiānqì","thời tiết",12,"HSK1 mới","","",1.5],["这里","zhèlǐ","ở đây",12,"HSK1 mới","","",1.5],["天","tiān","ngày, trời",12,"HSK1 mới","","",1.5],["下雪","xiàxuě","tuyết rơi",12,"HSK1 mới","","",1.5],["了","le","rồi (trợ từ ngữ khí)",12,"HSK1 mới","","",1.5],["有点儿","yǒudiǎnr","hơi, có chút",12,"HSK1 mới","","",1.5],["觉得","juéde","cảm thấy, cho rằng",12,"HSK1 mới","","",1.5],["冷","lěng","lạnh",12,"HSK1 mới","","",1.5],["雪","xuě","tuyết",12,"HSK1 mới","","",1.5],["来","lái","đến",12,"HSK1 mới","","",1.5],["公司","gōngsī","công ty",12,"HSK1 mới","","",1.5],["生病","shēngbìng","bị ốm",12,"HSK1 mới","","",1.5],["看病","kànbìng","khám bệnh",12,"HSK1 mới","","",1.5],["一点儿","yìdiǎnér","một chút",12,"HSK1 mới","","",1.5],["药","yào","thuốc",12,"HSK1 mới","","",1.5],["回","huí","về, quay lại",12,"HSK1 mới","","",1.5],["喝","hē","uống",12,"HSK1 mới","","",1.5],["热","rè","nóng",12,"HSK1 mới","","",1.5],["水","shuǐ","nước",12,"HSK1 mới","","",1.5],["可以","kěyǐ","có thể, được phép",13,"HSK1 mới","","",1.5],["问题","wèntí","câu hỏi, vấn đề",13,"HSK1 mới","","",1.5],["卖","mài","bán",13,"HSK1 mới","","",1.5],["打电话","dǎdiànhuà","gọi điện thoại",13,"HSK1 mới","","",1.5],["服务员","fúwùyuán","nhân viên phục vụ",13,"HSK1 mới","","",1.5],["女士","nǚshì","quý bà",13,"HSK1 mới","","",1.5],["请","qǐng","mời, xin",13,"HSK1 mới","","",1.5],["给","gěi","đưa, cho",13,"HSK1 mới","","",1.5],["杯","bēi","cốc, ly, tách",13,"HSK1 mới","","",1.5],["早饭","zǎofàn","bữa sáng",13,"HSK1 mới","","",1.5],["这个","zhège","cái này",13,"HSK1 mới","","",1.5],["面包","miànbāo","bánh mì",13,"HSK1 mới","","",1.5],["鸡蛋","jīdàn","trứng gà",13,"HSK1 mới","","",1.5],["先生","xiānsheng","ông, ngài, tiên sinh",13,"HSK1 mới","","",1.5],["一半","yíbàn","một nửa",13,"HSK1 mới","","",1.5],["茶","chá","trà",13,"HSK1 mới","","",1.5],["火车","huǒchē","tàu hỏa",14,"HSK1 mới","","",1.5],["中午","zhōngwǔ","buổi trưa",14,"HSK1 mới","","",1.5],["开","kāi","mở, lái",14,"HSK1 mới","","",1.5],["有些","yǒuxiē","có một số",14,"HSK1 mới","","",1.5],["有的","yǒude","có cái, có người",14,"HSK1 mới","","",1.5],["写","xiě","viết",14,"HSK1 mới","","",1.5],["都","dōu","đều, tất cả",14,"HSK1 mới","","",1.5],["听见","tīngjiàn","nghe thấy",14,"HSK1 mới","","",1.5],["不要","búyào","đừng",14,"HSK1 mới","","",1.5],["说话","shuōhuà","nói chuyện",14,"HSK1 mới","","",1.5],["听","tīng","nghe",14,"HSK1 mới","","",1.5],["哪些","nǎxiē","những cái nào",14,"HSK1 mới","","",1.5],["字","zì","chữ",14,"HSK1 mới","","",1.5],["汉语","Hànyǔ","tiếng Hán, tiếng Trung",14,"HSK1 mới","","",1.5],["汉字","Hànzì","chữ Hán",14,"HSK1 mới","","",1.5],["明年","míngnián","sang năm",14,"HSK1 mới","","",1.5],["中学","zhōngxué","trường trung học",14,"HSK1 mới","","",1.5],["小学","xiǎoxué","trường tiểu học",14,"HSK1 mới","","",1.5],["中学生","zhōngxuéshēng","học sinh trung học",14,"HSK1 mới","","",1.5],["小学生","xiǎoxuéshēng","học sinh tiểu học",14,"HSK1 mới","","",1.5],["上学","shàngxué","đi học",14,"HSK1 mới","","",1.5],["晚","wǎn","muộn",14,"HSK1 mới","","",1.5],["爱","ài","yêu",15,"HSK1 mới","","",1.5],["去年","qùnián","năm ngoái",15,"HSK1 mới","","",1.5],["男朋友","nánpéngyǒu","bạn trai",15,"HSK1 mới","","",1.5],["好玩儿","hǎowánér","thú vị, vui",15,"HSK1 mới","","",1.5],["西安","xīān","Tây An",15,"HSK1 mới","","",1.5],["北京","Běijīng","Bắc Kinh",15,"HSK1 mới","","",1.5],["飞机","fēijī","máy bay",15,"HSK1 mới","","",1.5],["小时","xiǎoshí","giờ, tiếng",15,"HSK1 mới","","",1.5],["家人","jiārén","người nhà",15,"HSK1 mới","","",1.5],["时间","shíjiān","thời gian",15,"HSK1 mới","","",1.5],["机场","jīchǎng","sân bay",15,"HSK1 mới","","",1.5],["接","jiē","đón",15,"HSK1 mới","","",1.5],["住","zhù","sống, cư trú",15,"HSK1 mới","","",1.5],["早","zǎo","sớm",15,"HSK1 mới","","",1.5],["大兴","dàxīng","Đại Hưng",15,"HSK1 mới","","",1.5]]);
+LESSONS_META.push(...[{"hsk":1.5,"lesson":1,"title":"Giáo trình mới"},{"hsk":1.5,"lesson":2,"title":"Giáo trình mới"},{"hsk":1.5,"lesson":3,"title":"Giáo trình mới"},{"hsk":1.5,"lesson":4,"title":"Giáo trình mới"},{"hsk":1.5,"lesson":5,"title":"Giáo trình mới"},{"hsk":1.5,"lesson":6,"title":"Giáo trình mới"},{"hsk":1.5,"lesson":7,"title":"Giáo trình mới"},{"hsk":1.5,"lesson":8,"title":"Giáo trình mới"},{"hsk":1.5,"lesson":9,"title":"Giáo trình mới"},{"hsk":1.5,"lesson":10,"title":"Giáo trình mới"},{"hsk":1.5,"lesson":11,"title":"Giáo trình mới"},{"hsk":1.5,"lesson":12,"title":"Giáo trình mới"},{"hsk":1.5,"lesson":13,"title":"Giáo trình mới"},{"hsk":1.5,"lesson":14,"title":"Giáo trình mới"},{"hsk":1.5,"lesson":15,"title":"Giáo trình mới"}]);
+
+RAW_VOCAB.push(...[["阿拉伯文","Ālābówén","chữ Ả Rập",6,"Bổ sung giáo trình","","",1],["德文","Déwén","tiếng Đức (chữ viết)",6,"Bổ sung giáo trình","","",1],["俄文","Éwén","tiếng Nga (chữ viết)",6,"Bổ sung giáo trình","","",1],["法文","Fǎwén","tiếng Pháp (chữ viết)",6,"Bổ sung giáo trình","","",1],["韩文","Hánwén","tiếng Hàn (chữ viết)",6,"Bổ sung giáo trình","","",1],["日文","Rìwén","tiếng Nhật (chữ viết)",6,"Bổ sung giáo trình","","",1],["西班牙文","Xībānyáwén","tiếng Tây Ban Nha (chữ viết)",6,"Bổ sung giáo trình","","",1],["邮包","yóubāo","bưu kiện",6,"Bổ sung giáo trình","","",1],["问","wèn","hỏi",6,"Bổ sung giáo trình","","",1],["些","xiē","một vài",7,"Bổ sung giáo trình","","",1],["啊","a","trợ từ cảm thán",14,"Bổ sung giáo trình","","",1],["点儿","diǎnr","một chút",14,"Bổ sung giáo trình","","",1],["开","kāi","lái, mở",14,"Bổ sung giáo trình","","",1],["电","diàn","điện",10,"Bổ sung giáo trình","","",1],["话","huà","lời nói",10,"Bổ sung giáo trình","","",1],["手","shǒu","tay",10,"Bổ sung giáo trình","","",1],["水","shuǐ","nước",13,"Bổ sung giáo trình","","",1],["雨","yǔ","mưa",13,"Bổ sung giáo trình","","",1],["伞","sǎn","ô, dù",13,"Bổ sung giáo trình","","",1],["多","duō","nhiều",15,"Bổ sung giáo trình","","",1]]);
+
 const BASE_VOCAB = RAW_VOCAB.map((r, i) => ({
-  id: 'w' + (i + 1),
+  id: r[7] > 1 ? 'h' + r[7] + '_' + r[3] + '_' + r[0] : 'w' + (i + 1),
   hsk: r[7] || 1,
   lesson: r[3],
   hz: r[0],
@@ -1797,6 +1858,17 @@ const TYPING_DATA = [
   { hsk: 2, lesson: 1, zh: "我正在准备考试。", py: "wo zhengzai zhunbei kaoshi", vi: "Tôi đang chuẩn bị thi." }
 ];
 
+TYPING_DATA.push(...[{"hsk":2,"lesson":1,"zh":"她请我们吃了北京烤鸭。","py":"ta qing women chi le beijing kaoya","vi":"Cô ấy mời chúng tôi ăn vịt quay Bắc Kinh."},{"hsk":2,"lesson":2,"zh":"还是打车去北大吧。","py":"haishi dache qu beida ba","vi":"Hay là bắt taxi đến Đại học Bắc Kinh đi."},{"hsk":2,"lesson":3,"zh":"我想去西安旅游。","py":"wo xiang qu xian lvyou","vi":"Tôi muốn đi Tây An du lịch."},{"hsk":2,"lesson":4,"zh":"你穿红色的很好看。","py":"ni chuan hongse de hen haokan","vi":"Bạn mặc màu đỏ rất đẹp."},{"hsk":2,"lesson":5,"zh":"第一次去中国朋友家。","py":"di yi ci qu zhongguo pengyou jia","vi":"Lần đầu đến nhà bạn người Trung Quốc."},{"hsk":2,"lesson":6,"zh":"小雪，生日快乐。","py":"xiaoxue shengri kuaile","vi":"Tiểu Tuyết, sinh nhật vui vẻ."},{"hsk":2,"lesson":7,"zh":"他篮球打得很好。","py":"ta lanqiu da de hen hao","vi":"Anh ấy chơi bóng rổ rất giỏi."},{"hsk":2,"lesson":8,"zh":"虽然你忘了，但是我记得。","py":"suiran ni wang le danshi wo jide","vi":"Tuy bạn quên rồi nhưng tôi vẫn nhớ."},{"hsk":2,"lesson":9,"zh":"我去买杯奶茶。","py":"wo qu mai bei naicha","vi":"Tôi đi mua cốc trà sữa."},{"hsk":2,"lesson":10,"zh":"就要考试了。","py":"jiu yao kaoshi le","vi":"Sắp thi rồi."},{"hsk":2,"lesson":11,"zh":"我最喜欢吃中国菜。","py":"wo zui xihuan chi zhongguocai","vi":"Tôi thích ăn món Trung nhất."},{"hsk":2,"lesson":12,"zh":"这里比北京冷多了。","py":"zheli bi beijing leng duo le","vi":"Ở đây lạnh hơn Bắc Kinh nhiều."},{"hsk":2,"lesson":13,"zh":"我们爱上中文课。","py":"women ai shang zhongwenke","vi":"Chúng tôi thích học tiết tiếng Trung."},{"hsk":2,"lesson":14,"zh":"一个人过年多没意思啊。","py":"yi ge ren guonian duo mei yisi a","vi":"Một mình đón Tết thì chán biết mấy."},{"hsk":2,"lesson":15,"zh":"我想再去一次中国。","py":"wo xiang zai qu yi ci zhongguo","vi":"Tôi muốn đến Trung Quốc thêm lần nữa."}]);
+
+TYPING_DATA.push(...[{"hsk":1.5,"lesson":1,"zh":"老师您好","py":"lao shi nin hao","vi":"Em chào thầy ạ","tok":["老师","您","好"]},{"hsk":1.5,"lesson":1,"zh":"同学们好","py":"tong xue men hao","vi":"Chào các bạn","tok":["同学","们","好"]},{"hsk":1.5,"lesson":2,"zh":"你叫什么名字","py":"ni jiao shen me ming zi","vi":"Bạn tên là gì","tok":["你","叫","什么","名字"]},{"hsk":1.5,"lesson":2,"zh":"认识你很高兴","py":"ren shi ni hen gao xing","vi":"Rất vui được quen bạn","tok":["认识","你","很","高兴"]},{"hsk":1.5,"lesson":3,"zh":"我是中国人","py":"wo shi zhong guo ren","vi":"Tôi là người Trung Quốc","tok":["我","是","中国","人"]},{"hsk":1.5,"lesson":3,"zh":"你工作忙吗","py":"ni gong zuo mang ma","vi":"Công việc của bạn bận không","tok":["你","工作","忙","吗"]},{"hsk":1.5,"lesson":4,"zh":"你家有几口人","py":"ni jia you ji kou ren","vi":"Nhà bạn có mấy người","tok":["你","家","有","几","口","人"]},{"hsk":1.5,"lesson":4,"zh":"我有两个孩子","py":"wo you liang ge hai zi","vi":"Tôi có hai con","tok":["我","有","两","个","孩子"]},{"hsk":1.5,"lesson":5,"zh":"我会做饺子","py":"wo hui zuo jiao zi","vi":"Tôi biết làm sủi cảo","tok":["我","会","做","饺子"]},{"hsk":1.5,"lesson":5,"zh":"今天星期几","py":"jin tian xing qi ji","vi":"Hôm nay thứ mấy","tok":["今天","星期","几"]},{"hsk":1.5,"lesson":6,"zh":"你的手机号是多少","py":"ni de shou ji hao shi duo shao","vi":"Số di động của bạn là gì","tok":["你","的","手机","号","是","多少"]},{"hsk":1.5,"lesson":6,"zh":"我想去超市买东西","py":"wo xiang qu chao shi mai dong xi","vi":"Tôi muốn đi siêu thị mua đồ","tok":["我","想","去","超市","买","东西"]},{"hsk":1.5,"lesson":7,"zh":"我晚上六点半下班","py":"wo wan shang liu dian ban xia ban","vi":"Tối 6 rưỡi tôi tan làm","tok":["我","晚上","六","点","半","下班"]},{"hsk":1.5,"lesson":7,"zh":"现在几点","py":"xian zai ji dian","vi":"Bây giờ mấy giờ","tok":["现在","几","点"]},{"hsk":1.5,"lesson":8,"zh":"我爸爸也在医院工作","py":"wo ba ba ye zai yi yuan gong zuo","vi":"Bố tôi cũng làm ở bệnh viện","tok":["我","爸爸","也","在","医院","工作"]},{"hsk":1.5,"lesson":8,"zh":"小猫在桌子下","py":"xiao mao zai zhuo zi xia","vi":"Mèo con ở dưới bàn","tok":["小","猫","在","桌子","下"]},{"hsk":1.5,"lesson":9,"zh":"我明天上午在学校学习","py":"wo ming tian shang wu zai xue xiao xue xi","vi":"Sáng mai tôi học ở trường","tok":["我","明天","上午","在","学校","学习"]},{"hsk":1.5,"lesson":9,"zh":"你明天能来吗","py":"ni ming tian neng lai ma","vi":"Mai bạn đến được không","tok":["你","明天","能","来","吗"]},{"hsk":1.5,"lesson":10,"zh":"这儿的苹果真便宜","py":"zhe er de ping guo zhen pian yi","vi":"Táo ở đây rẻ thật","tok":["这儿","的","苹果","真","便宜"]},{"hsk":1.5,"lesson":10,"zh":"这件衣服多少钱","py":"zhe jian yi fu duo shao qian","vi":"Cái áo này bao nhiêu tiền","tok":["这","件","衣服","多少","钱"]},{"hsk":1.5,"lesson":11,"zh":"我读大学呢","py":"wo du da xue ne","vi":"Tôi đang học đại học","tok":["我","读","大学","呢"]},{"hsk":1.5,"lesson":11,"zh":"弟弟正在睡觉","py":"di di zheng zai shui jiao","vi":"Em trai đang ngủ","tok":["弟弟","正在","睡觉"]},{"hsk":1.5,"lesson":12,"zh":"昨天下雪了","py":"zuo tian xia xue le","vi":"Hôm qua tuyết rơi","tok":["昨天","下雪","了"]},{"hsk":1.5,"lesson":12,"zh":"我觉得有点儿冷","py":"wo jue de you dian er leng","vi":"Tôi thấy hơi lạnh","tok":["我","觉得","有点儿","冷"]},{"hsk":1.5,"lesson":13,"zh":"请给我一杯茶","py":"qing gei wo yi bei cha","vi":"Cho tôi một cốc trà","tok":["请","给","我","一","杯","茶"]},{"hsk":1.5,"lesson":13,"zh":"可以打电话吗","py":"ke yi da dian hua ma","vi":"Gọi điện được không","tok":["可以","打","电话","吗"]},{"hsk":1.5,"lesson":14,"zh":"我看了一个电影","py":"wo kan le yi ge dian ying","vi":"Tôi đã xem một bộ phim","tok":["我","看","了","一","个","电影"]},{"hsk":1.5,"lesson":14,"zh":"请不要说话","py":"qing bu yao shuo hua","vi":"Xin đừng nói chuyện","tok":["请","不要","说话"]},{"hsk":1.5,"lesson":15,"zh":"大兴机场见","py":"da xing ji chang jian","vi":"Hẹn gặp ở sân bay Đại Hưng","tok":["大兴","机场","见"]},{"hsk":1.5,"lesson":15,"zh":"我爱我的家人","py":"wo ai wo de jia ren","vi":"Tôi yêu gia đình tôi","tok":["我","爱","我","的","家人"]},{"hsk":2,"lesson":1,"zh":"这是我给你买的","py":"zhe shi wo gei ni mai de","vi":"Cái này tôi mua cho bạn","tok":["这","是","我","给","你","买","的"]},{"hsk":2,"lesson":1,"zh":"她请我们吃了北京烤鸭","py":"ta qing wo men chi le bei jing kao ya","vi":"Cô ấy mời chúng tôi ăn vịt quay","tok":["她","请","我们","吃","了","北京烤鸭"]},{"hsk":2,"lesson":2,"zh":"还是打车去吧","py":"hai shi da che qu ba","vi":"Hay là đi taxi đi","tok":["还是","打车","去","吧"]},{"hsk":2,"lesson":2,"zh":"车站离这儿很远","py":"che zhan li zhe er hen yuan","vi":"Bến xe cách đây xa","tok":["车站","离","这儿","很","远"]},{"hsk":2,"lesson":3,"zh":"我已经吃完了","py":"wo yi jing chi wan le","vi":"Tôi ăn xong rồi","tok":["我","已经","吃","完","了"]},{"hsk":2,"lesson":3,"zh":"你看一看","py":"ni kan yi kan","vi":"Bạn xem thử đi","tok":["你","看","一","看"]},{"hsk":2,"lesson":4,"zh":"因为下雨所以我没去","py":"yin wei xia yu suo yi wo mei qu","vi":"Vì mưa nên tôi không đi","tok":["因为","下雨","所以","我","没","去"]},{"hsk":2,"lesson":4,"zh":"我去过那个商场","py":"wo qu guo na ge shang chang","vi":"Tôi từng đến trung tâm đó","tok":["我","去","过","那个","商场"]},{"hsk":2,"lesson":5,"zh":"你快进来吧","py":"ni kuai jin lai ba","vi":"Bạn mau vào đi","tok":["你","快","进来","吧"]},{"hsk":2,"lesson":5,"zh":"爷爷走上去了","py":"ye ye zou shang qu le","vi":"Ông đi lên rồi","tok":["爷爷","走","上去","了"]},{"hsk":2,"lesson":6,"zh":"她快乐地打开了礼物","py":"ta kuai le di da kai le li wu","vi":"Cô ấy vui vẻ mở quà","tok":["她","快乐","地","打开","了","礼物"]},{"hsk":2,"lesson":6,"zh":"别忘了我的生日","py":"bie wang le wo de sheng ri","vi":"Đừng quên sinh nhật tôi","tok":["别","忘","了","我","的","生日"]},{"hsk":2,"lesson":7,"zh":"他篮球打得很好","py":"ta lan qiu da de hen hao","vi":"Anh ấy chơi bóng rổ giỏi","tok":["他","篮球","打","得","很","好"]},{"hsk":2,"lesson":7,"zh":"我一下课就去游泳","py":"wo yi xia ke jiu qu you yong","vi":"Tan học là tôi đi bơi","tok":["我","一","下课","就","去","游泳"]},{"hsk":2,"lesson":8,"zh":"虽然很累但是很有意思","py":"sui ran hen lei dan shi hen you yi si","vi":"Tuy mệt nhưng thú vị","tok":["虽然","很","累","但是","很","有意思"]},{"hsk":2,"lesson":8,"zh":"今天比昨天冷","py":"jin tian bi zuo tian leng","vi":"Hôm nay lạnh hơn hôm qua","tok":["今天","比","昨天","冷"]},{"hsk":2,"lesson":9,"zh":"咖啡店离这儿很近","py":"ka fei dian li zhe er hen jin","vi":"Quán cà phê gần đây","tok":["咖啡","店","离","这儿","很","近"]},{"hsk":2,"lesson":9,"zh":"他没有我高","py":"ta mei you wo gao","vi":"Anh ấy không cao bằng tôi","tok":["他","没有","我","高"]},{"hsk":2,"lesson":10,"zh":"就要考试了","py":"jiu yao kao shi le","vi":"Sắp thi rồi","tok":["就要","考试","了"]},{"hsk":2,"lesson":10,"zh":"你喝茶还是喝咖啡","py":"ni he cha hai shi he ka fei","vi":"Bạn uống trà hay cà phê","tok":["你","喝","茶","还是","喝","咖啡"]},{"hsk":2,"lesson":11,"zh":"他笑着说话","py":"ta xiao zhe shuo hua","vi":"Anh ấy vừa cười vừa nói","tok":["他","笑","着","说","话"]},{"hsk":2,"lesson":11,"zh":"我最喜欢吃中国菜","py":"wo zui xi huan chi zhong guo cai","vi":"Tôi thích món Trung nhất","tok":["我","最","喜欢","吃","中国菜"]},{"hsk":2,"lesson":12,"zh":"这里比北京冷多了","py":"zhe li bi bei jing leng duo le","vi":"Ở đây lạnh hơn Bắc Kinh nhiều","tok":["这里","比","北京","冷","多","了"]},{"hsk":2,"lesson":12,"zh":"外面正下着雨","py":"wai mian zheng xia zhe yu","vi":"Bên ngoài đang mưa","tok":["外面","正","下","着","雨"]},{"hsk":2,"lesson":13,"zh":"老师教我们中文","py":"lao shi jiao wo men zhong wen","vi":"Thầy dạy chúng tôi tiếng Trung","tok":["老师","教","我们","中文"]},{"hsk":2,"lesson":13,"zh":"请告诉我那个词","py":"qing gao su wo na ge ci","vi":"Hãy cho tôi biết từ đó","tok":["请","告诉","我","那个","词"]},{"hsk":2,"lesson":14,"zh":"门口站着一个人","py":"men kou zhan zhe yi ge ren","vi":"Ở cửa có người đứng","tok":["门口","站","着","一","个","人"]},{"hsk":2,"lesson":14,"zh":"一个人过年多没意思啊","py":"yi ge ren guo nian duo mei yi si a","vi":"Đón Tết một mình chán lắm","tok":["一","个","人","过年","多","没意思","啊"]},{"hsk":2,"lesson":15,"zh":"我想再去一次中国","py":"wo xiang zai qu yi ci zhong guo","vi":"Tôi muốn đến Trung Quốc lần nữa","tok":["我","想","再","去","一","次","中国"]},{"hsk":2,"lesson":15,"zh":"我去过两次颐和园","py":"wo qu guo liang ci yi he yuan","vi":"Tôi đã đến Di Hoà Viên hai lần","tok":["我","去","过","两","次","颐和园"]}]);
+TYPING_DATA.push(...[{"hsk":1,"lesson":2,"zh":"汉语不太难","py":"han yu bu tai nan","vi":"Tiếng Hán không khó lắm","tok":["汉语","不","太","难"]},{"hsk":1,"lesson":3,"zh":"明天见","py":"ming tian jian","vi":"Mai gặp","tok":["明天","见"]},{"hsk":1,"lesson":4,"zh":"你去哪儿","py":"ni qu na er","vi":"Bạn đi đâu","tok":["你","去","哪儿"]},{"hsk":1,"lesson":5,"zh":"这是王老师","py":"zhe shi wang lao shi","vi":"Đây là thầy Vương","tok":["这","是","王","老师"]},{"hsk":1,"lesson":6,"zh":"我学习汉语","py":"wo xue xi han yu","vi":"Tôi học tiếng Hán","tok":["我","学习","汉语"]},{"hsk":1,"lesson":7,"zh":"你吃什么","py":"ni chi shen me","vi":"Bạn ăn gì","tok":["你","吃","什么"]},{"hsk":1,"lesson":8,"zh":"苹果一斤多少钱","py":"ping guo yi jin duo shao qian","vi":"Táo bao nhiêu tiền nửa cân","tok":["苹果","一","斤","多少","钱"]},{"hsk":1,"lesson":9,"zh":"我换人民币","py":"wo huan ren min bi","vi":"Tôi đổi Nhân dân tệ","tok":["我","换","人民币"]},{"hsk":1,"lesson":10,"zh":"他住哪儿","py":"ta zhu na er","vi":"Anh ấy ở đâu","tok":["他","住","哪儿"]},{"hsk":1,"lesson":11,"zh":"我们都是留学生","py":"wo men dou shi liu xue sheng","vi":"Chúng tôi đều là du học sinh","tok":["我们","都","是","留学生"]},{"hsk":1,"lesson":12,"zh":"你在哪儿学习","py":"ni zai na er xue xi","vi":"Bạn học ở đâu","tok":["你","在","哪儿","学习"]},{"hsk":1,"lesson":13,"zh":"这是不是中药","py":"zhe shi bu shi zhong yao","vi":"Đây có phải thuốc Bắc không","tok":["这","是","不","是","中药"]},{"hsk":1,"lesson":14,"zh":"你的车是新的还是旧的","py":"ni de che shi xin de hai shi jiu de","vi":"Xe của bạn mới hay cũ","tok":["你","的","车","是","新","的","还是","旧","的"]},{"hsk":1,"lesson":15,"zh":"你们公司有多少职员","py":"ni men gong si you duo shao zhi yuan","vi":"Công ty bạn có bao nhiêu nhân viên","tok":["你们","公司","有","多少","职员"]}]);
+BASE_VOCAB.forEach(w => {
+  const hit = TYPING_DATA.find(t => t.tok && t.hsk === w.hsk && t.zh.includes(w.hz)); if (!w.ex && hit) w.ex = hit.zh;
+  TYPING_DATA.push({ hsk: w.hsk, lesson: w.lesson, zh: w.hz, py: w.py.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), vi: w.vi, word: 1 });
+});
+const NEW_TITLES = ["AI小语，你好！","我叫李文","我是中国人","我有两个孩子","今天我休息","你的手机号是多少？","我晚上六点半下班","我爸爸也在医院工作","我明天上午在学校学习","这儿的苹果真便宜！","我读大学呢","昨天下雪了","请给我一杯茶","我看了一个电影","大兴机场见！"];
+LESSONS_META.forEach(l => { if (l.hsk === 1.5) l.title = NEW_TITLES[l.lesson - 1]; });
+
 const RADICALS_DATA = [
   { r: "亻", name: "Người (nhân đứng)", py: "rén", ex: "你 他 位" },
   { r: "女", name: "Phụ nữ", py: "nǚ", ex: "好 妈 她" },
@@ -1829,7 +1901,22 @@ const RADICALS_DATA = [
   { r: "石", name: "Đá / gốm sứ", py: "shí", ex: "碗 码 硬" },
   { r: "耳", name: "Cái tai", py: "ěr", ex: "取 职 听" }
 ];
+(() => {
+  const full = [{"r":"一","name":"Nhất – số một","py":"yī","ex":"一","s":1,"alt":"","top":0},{"r":"丨","name":"Cổn – nét sổ","py":"gǔn","ex":"丨","s":1,"alt":"〡","top":0},{"r":"丶","name":"Chủ – điểm, chấm","py":"zhǔ","ex":"丶","s":1,"alt":"","top":0},{"r":"丿","name":"Phiệt – nét sổ xiên qua trái","py":"piě","ex":"丿","s":1,"alt":"","top":0},{"r":"乙","name":"Ất – vị trí thứ 2 trong thiên can","py":"yǐ","ex":"乙","s":1,"alt":"","top":0},{"r":"亅","name":"Quyết – nét sổ có móc","py":"jué","ex":"亅","s":1,"alt":"","top":0},{"r":"二","name":"Nhị – số hai","py":"èr","ex":"二","s":2,"alt":"","top":0},{"r":"亠","name":"Đầu – (Không có nghĩa)","py":"tóu","ex":"亠","s":2,"alt":"","top":0},{"r":"人","name":"Nhân (nhân đứng) – người","py":"rén","ex":"人","s":2,"alt":"亻","top":1},{"r":"儿","name":"Nhi – Trẻ con","py":"ér","ex":"儿","s":2,"alt":"","top":0},{"r":"入","name":"Nhập – vào","py":"rù","ex":"入","s":2,"alt":"","top":0},{"r":"八","name":"Bát – số tám","py":"bā","ex":"八","s":2,"alt":"","top":0},{"r":"冂","name":"Quynh – vùng biên giới xa; hoang địa","py":"jiǒng","ex":"冂","s":2,"alt":"","top":0},{"r":"冖","name":"Mịch – trùm khăn lên","py":"mì","ex":"冖","s":2,"alt":"","top":0},{"r":"冫","name":"Băng – nước đá","py":"bīng","ex":"冫","s":2,"alt":"","top":0},{"r":"几","name":"Kỷ – ghế dựa","py":"jī","ex":"几","s":2,"alt":"","top":0},{"r":"凵","name":"Khảm – há miệng","py":"kǎn","ex":"凵","s":2,"alt":"","top":0},{"r":"刀","name":"Đao – con dao, cây đao (vũ khí)","py":"dāo","ex":"刀","s":2,"alt":"","top":1},{"r":"力","name":"Lực – sức mạnh","py":"lì","ex":"力","s":2,"alt":"","top":1},{"r":"勹","name":"Bao – bao bọc","py":"bā","ex":"勹","s":2,"alt":"","top":0},{"r":"匕","name":"Chủy – cái thìa (cái muỗng)","py":"bǐ","ex":"匕","s":2,"alt":"","top":0},{"r":"匚","name":"Phương – tủ đựng","py":"fāng","ex":"匚","s":2,"alt":"","top":0},{"r":"匸","name":"Hệ – che đậy, giấu giếm","py":"xì","ex":"匸","s":2,"alt":"","top":0},{"r":"十","name":"Thập – số mười","py":"shí","ex":"十","s":2,"alt":"","top":0},{"r":"卜","name":"Bốc – xem bói","py":"bǔ","ex":"卜","s":2,"alt":"","top":0},{"r":"卩","name":"Tiết – đốt tre","py":"jié","ex":"卩","s":2,"alt":"","top":0},{"r":"厂","name":"Hán – sườn núi, vách đá","py":"hàn","ex":"厂","s":2,"alt":"","top":0},{"r":"厶","name":"Khư, tư – riêng tư","py":"sī","ex":"厶","s":2,"alt":"","top":0},{"r":"又","name":"Hựu – lại nữa, một lần nữa","py":"yòu","ex":"又","s":2,"alt":"","top":0},{"r":"口","name":"Khẩu – cái miệng","py":"kǒu","ex":"口","s":3,"alt":"","top":1},{"r":"囗","name":"Vi – vây quanh","py":"wéi","ex":"囗","s":3,"alt":"","top":1},{"r":"土","name":"Thổ – đất","py":"tǔ","ex":"土","s":3,"alt":"","top":1},{"r":"士","name":"Sĩ – kẻ sĩ","py":"shì","ex":"士","s":3,"alt":"","top":0},{"r":"夂","name":"Trĩ – đến ở phía sau","py":"zhǐ","ex":"夂","s":3,"alt":"","top":0},{"r":"夊","name":"Tuy – đi chậm","py":"suī","ex":"夊","s":3,"alt":"","top":0},{"r":"夕","name":"Tịch – đêm tối","py":"xì","ex":"夕","s":3,"alt":"","top":0},{"r":"大","name":"Đại – to lớn","py":"dà","ex":"大","s":3,"alt":"","top":1},{"r":"女","name":"Nữ – nữ giới, con gái, đàn bà","py":"nǚ","ex":"女","s":3,"alt":"","top":1},{"r":"子","name":"Tử – con","py":"zǐ","ex":"子","s":3,"alt":"","top":0},{"r":"宀","name":"Miên – mái nhà, mái che","py":"mián","ex":"宀","s":3,"alt":"","top":1},{"r":"寸","name":"Thốn – đơn vị tấc (đo chiều dài)","py":"cùn","ex":"寸","s":3,"alt":"","top":0},{"r":"小","name":"Tiểu – nhỏ bé","py":"xiǎo","ex":"小","s":3,"alt":"","top":0},{"r":"尢","name":"Uông – yếu đuối","py":"wāng","ex":"尢","s":3,"alt":"","top":0},{"r":"尸","name":"Thi – xác chết, thây ma","py":"shī","ex":"尸","s":3,"alt":"","top":0},{"r":"屮","name":"Triệt – mầm non, cỏ non mới mọc","py":"chè","ex":"屮","s":3,"alt":"","top":0},{"r":"山","name":"Sơn – núi non","py":"shān","ex":"山","s":3,"alt":"","top":1},{"r":"巛","name":"Xuyên – sông ngòi","py":"chuān","ex":"巛","s":3,"alt":"","top":0},{"r":"工","name":"Công – người thợ, công việc","py":"gōng","ex":"工","s":3,"alt":"","top":0},{"r":"己","name":"Kỷ – bản thân mình","py":"jǐ","ex":"己","s":3,"alt":"","top":0},{"r":"巾","name":"Cân – cái khăn","py":"jīn","ex":"巾","s":3,"alt":"","top":1},{"r":"干","name":"Can – thiên can, can dự","py":"gān","ex":"干","s":3,"alt":"","top":0},{"r":"幺","name":"Yêu – nhỏ nhắn","py":"yāo","ex":"幺","s":3,"alt":"","top":0},{"r":"广","name":"Nghiễm – mái nhà","py":"yǎn","ex":"广","s":3,"alt":"","top":1},{"r":"廴","name":"Dẫn – bước dài","py":"yǐn","ex":"廴","s":3,"alt":"","top":0},{"r":"廾","name":"Củng – chắp tay","py":"gǒng","ex":"廾","s":3,"alt":"","top":0},{"r":"弋","name":"Dặc – bắn, chiếm lấy","py":"yì","ex":"弋","s":3,"alt":"","top":0},{"r":"弓","name":"Cung – cái cung (để bắn tên)","py":"gōng","ex":"弓","s":3,"alt":"","top":0},{"r":"彐","name":"Kệ – đầu con nhím","py":"jì","ex":"彐","s":3,"alt":"","top":0},{"r":"彡","name":"Sam – lông, tóc dài","py":"shān","ex":"彡","s":3,"alt":"","top":0},{"r":"彳","name":"Xích – bước chân trái","py":"chì","ex":"彳","s":3,"alt":"","top":1},{"r":"心","name":"Uả tim, tâm trí, tấm lòng (tâm đứng) – ","py":"xīn","ex":"心","s":4,"alt":"忄","top":1},{"r":"戈","name":"Qua – cây qua (binh khí dài)","py":"gē","ex":"戈","s":4,"alt":"","top":0},{"r":"戶","name":"Hộ – cửa một cánh","py":"hù","ex":"戶","s":4,"alt":"","top":0},{"r":"手","name":"Thủ – tay","py":"shǒu","ex":"手","s":4,"alt":"扌","top":1},{"r":"支","name":"Chi – cành nhánh","py":"zhī","ex":"支","s":4,"alt":"","top":0},{"r":"攴","name":"Phộc – đánh khẽ","py":"pū","ex":"攴","s":4,"alt":"攵","top":1},{"r":"文","name":"Văn – văn vẻ, văn chương","py":"wén","ex":"文","s":4,"alt":"","top":0},{"r":"斗","name":"Đẩu – cái đấu để đong","py":"dōu","ex":"斗","s":4,"alt":"","top":0},{"r":"斤","name":"Cân – cái búa, rìu","py":"jīn","ex":"斤","s":4,"alt":"","top":0},{"r":"方","name":"Phương – vuông","py":"fāng","ex":"方","s":4,"alt":"","top":0},{"r":"无","name":"Vô – không","py":"wú","ex":"无","s":4,"alt":"","top":0},{"r":"日","name":"Nhật – ngày, mặt trời","py":"rì","ex":"日","s":4,"alt":"","top":1},{"r":"曰","name":"Viết – nói rằng","py":"yuē","ex":"曰","s":4,"alt":"","top":0},{"r":"月","name":"Nguyệt – tháng, mặt trăng","py":"yuè","ex":"月","s":4,"alt":"","top":0},{"r":"木","name":"Mộc – gỗ, cây cối","py":"mù","ex":"木","s":4,"alt":"","top":1},{"r":"欠","name":"Khiếm – khiếm khuyết, thiếu vắng","py":"qiàn","ex":"欠","s":4,"alt":"","top":0},{"r":"止","name":"Chỉ – dừng lại","py":"zhǐ","ex":"止","s":4,"alt":"","top":0},{"r":"歹","name":"Đãi – xấu xa, tệ hại","py":"dǎi","ex":"歹","s":4,"alt":"","top":0},{"r":"殳","name":"Thù – binh khí dài, cái gậy","py":"shū","ex":"殳","s":4,"alt":"","top":0},{"r":"毋","name":"Vô – chớ, đừng","py":"wú","ex":"毋","s":4,"alt":"","top":0},{"r":"比","name":"Tỷ – so sánh","py":"bǐ","ex":"比","s":4,"alt":"","top":0},{"r":"毛","name":"Mao – lông","py":"máo","ex":"毛","s":4,"alt":"","top":0},{"r":"氏","name":"Thị – họ","py":"shì","ex":"氏","s":4,"alt":"","top":0},{"r":"气","name":"Khí – hơi nước","py":"qì","ex":"气","s":4,"alt":"","top":0},{"r":"水","name":"Thủy – nước","py":"shuǐ","ex":"水","s":4,"alt":"氵","top":1},{"r":"火","name":"Hỏa – lửa","py":"huǒ","ex":"火","s":4,"alt":"灬","top":1},{"r":"爪","name":"Trảo – móng vuốt cầm thú","py":"zhǎo","ex":"爪","s":4,"alt":"","top":0},{"r":"父","name":"Phụ – cha","py":"fù","ex":"父","s":4,"alt":"","top":0},{"r":"爻","name":"Hào – hào âm, hào dương (Kinh Dịch)","py":"yáo","ex":"爻","s":4,"alt":"","top":0},{"r":"爿","name":"Tường – mảnh gỗ, cái giường","py":"qiáng","ex":"爿","s":4,"alt":"丬","top":0},{"r":"片","name":"Phiến – mảnh, tấm, miếng","py":"piàn","ex":"片","s":4,"alt":"","top":0},{"r":"牙","name":"Nha – răng","py":"yá","ex":"牙","s":4,"alt":"","top":0},{"r":"牛","name":"Ngưu – trâu","py":"niú","ex":"牛","s":4,"alt":"牜","top":1},{"r":"犬","name":"Khuyển – con chó","py":"quǎn","ex":"犬","s":4,"alt":"犭","top":1},{"r":"玄","name":"Huyền – màu đen huyền, huyền bí","py":"xuán","ex":"玄","s":5,"alt":"","top":0},{"r":"玉","name":"Ngọc – đá quý, ngọc","py":"yù","ex":"玉","s":5,"alt":"","top":1},{"r":"瓜","name":"Qua – quả dưa","py":"guā","ex":"瓜","s":5,"alt":"","top":0},{"r":"瓦","name":"Ngõa – ngói","py":"wǎ","ex":"瓦","s":5,"alt":"","top":0},{"r":"甘","name":"Cam – ngọt","py":"gān","ex":"甘","s":5,"alt":"","top":0},{"r":"生","name":"Sinh – sinh đẻ, sinh sống","py":"shēng","ex":"生","s":5,"alt":"","top":0},{"r":"用","name":"Dụng – dùng","py":"yòng","ex":"用","s":5,"alt":"","top":0},{"r":"田","name":"Điền – ruộng","py":"tián","ex":"田","s":5,"alt":"","top":1},{"r":"疋","name":"Thất – đơn vị đo chiều dài, tấm vải","py":"pǐ","ex":"疋","s":5,"alt":"","top":0},{"r":"疒","name":"Nạch – bệnh tật","py":"nè","ex":"疒","s":5,"alt":"","top":1},{"r":"癶","name":"Bát – gạt ngược lại, trở lại","py":"bō","ex":"癶","s":5,"alt":"","top":0},{"r":"白","name":"Bạch – màu trắng","py":"bái","ex":"白","s":5,"alt":"","top":0},{"r":"皮","name":"Bì – da","py":"pí","ex":"皮","s":5,"alt":"","top":0},{"r":"皿","name":"Mãnh – bát dĩa","py":"mǐn","ex":"皿","s":5,"alt":"","top":0},{"r":"目","name":"Mục – mắt","py":"mù","ex":"目","s":5,"alt":"","top":1},{"r":"矛","name":"Mâu – cây giáo để đâm","py":"máo","ex":"矛","s":5,"alt":"","top":0},{"r":"矢","name":"Thỉ – cây tên, mũi tên","py":"shǐ","ex":"矢","s":5,"alt":"","top":0},{"r":"石","name":"Thạch – đá","py":"shí","ex":"石","s":5,"alt":"","top":1},{"r":"示","name":"Thị (kỳ) – chỉ thị; thần đất","py":"shì","ex":"示","s":5,"alt":"礻","top":0},{"r":"禸","name":"Nhựu – vết chân, lốt chân","py":"róu","ex":"禸","s":5,"alt":"","top":0},{"r":"禾","name":"Hòa – lúa","py":"hé","ex":"禾","s":5,"alt":"","top":1},{"r":"穴","name":"Huyệt – hang lỗ","py":"xué","ex":"穴","s":5,"alt":"","top":0},{"r":"立","name":"Lập – đứng, thành lập","py":"lì","ex":"立","s":5,"alt":"","top":0},{"r":"竹","name":"Trúc – tre trúc","py":"zhú","ex":"竹","s":6,"alt":"","top":1},{"r":"米","name":"Mễ – gạo","py":"mǐ","ex":"米","s":6,"alt":"","top":1},{"r":"糸","name":"Mịch – sợi tơ nhỏ","py":"mì","ex":"糸","s":6,"alt":"糹纟","top":1},{"r":"缶","name":"Phẫu – đồ sành","py":"fǒu","ex":"缶","s":6,"alt":"","top":0},{"r":"网","name":"Võng – cái lưới","py":"wǎng","ex":"网","s":6,"alt":"罒罓","top":0},{"r":"羊","name":"Dương – con dê","py":"yáng","ex":"羊","s":6,"alt":"","top":0},{"r":"羽","name":"Vũ – lông vũ","py":"yǔ","ex":"羽","s":6,"alt":"","top":0},{"r":"老","name":"Lão – già","py":"lǎo","ex":"老","s":6,"alt":"","top":0},{"r":"而","name":"Nhi – mà, và","py":"ér","ex":"而","s":6,"alt":"","top":0},{"r":"耒","name":"Lỗi – cái cày","py":"lěi","ex":"耒","s":6,"alt":"","top":0},{"r":"耳","name":"Nhĩ – tai (lỗ tai)","py":"ěr","ex":"耳","s":6,"alt":"","top":0},{"r":"聿","name":"Duật – cây bút","py":"yù","ex":"聿","s":6,"alt":"","top":0},{"r":"肉","name":"Nhục – thịt","py":"ròu","ex":"肉","s":6,"alt":"","top":1},{"r":"臣","name":"Thần – bầy tôi","py":"chén","ex":"臣","s":6,"alt":"","top":0},{"r":"自","name":"Tự – tự bản thân, kể từ","py":"zì","ex":"自","s":6,"alt":"","top":0},{"r":"至","name":"Chí – đến","py":"zhì","ex":"至","s":6,"alt":"","top":0},{"r":"臼","name":"Cửu – cái cối giã gạo","py":"jiù","ex":"臼","s":6,"alt":"","top":0},{"r":"舌","name":"Thiệt – cái lưỡi","py":"shé","ex":"舌","s":6,"alt":"","top":0},{"r":"舛","name":"Suyễn – sai suyễn, sai lầm","py":"chuǎn","ex":"舛","s":6,"alt":"","top":0},{"r":"舟","name":"Chu – cái thuyền","py":"zhōu","ex":"舟","s":6,"alt":"","top":0},{"r":"艮","name":"Cấn – quẻ Cấn; dừng, bền cứng","py":"gèn","ex":"艮","s":6,"alt":"","top":0},{"r":"色","name":"Sắc – màu, dáng vẻ, nữ sắc","py":"sè","ex":"色","s":6,"alt":"","top":0},{"r":"艸","name":"Thảo – cỏ","py":"cǎo","ex":"艸","s":6,"alt":"艹","top":1},{"r":"虍","name":"Hổ – vằn vện của con hổ","py":"Hū","ex":"虍","s":6,"alt":"","top":0},{"r":"虫","name":"Trùng – sâu bọ","py":"chóng","ex":"虫","s":6,"alt":"","top":1},{"r":"血","name":"Huyết – máu","py":"xuè","ex":"血","s":6,"alt":"","top":0},{"r":"行","name":"Hành – đi, thi hành, làm được","py":"xíng","ex":"行","s":6,"alt":"","top":0},{"r":"衣","name":"Y – áo","py":"yī","ex":"衣","s":6,"alt":"衤","top":1},{"r":"襾","name":"Á – che đậy, úp lên","py":"yà","ex":"襾","s":6,"alt":"","top":0},{"r":"見","name":"Kiến – trông thấy","py":"jiàn","ex":"見","s":7,"alt":"见","top":0},{"r":"角","name":"Giác – góc, sừng thú","py":"jué","ex":"角","s":7,"alt":"","top":0},{"r":"言","name":"Ngôn – nói","py":"yán","ex":"言","s":7,"alt":"讠","top":1},{"r":"谷","name":"Cốc – khe nước chảy giữa hai núi","py":"gǔ","ex":"谷","s":7,"alt":"","top":0},{"r":"豆","name":"Đậu – hạt đậu, cây đậu","py":"dòu","ex":"豆","s":7,"alt":"","top":0},{"r":"豕","name":"Thỉ – con heo, con lợn","py":"shǐ","ex":"豕","s":7,"alt":"","top":0},{"r":"豸","name":"Trãi – loài sâu không chân","py":"zhì","ex":"豸","s":7,"alt":"","top":0},{"r":"貝","name":"Bối – vật báu","py":"bèi","ex":"貝","s":7,"alt":"贝","top":1},{"r":"赤","name":"Xích – màu đỏ","py":"chì","ex":"赤","s":7,"alt":"","top":0},{"r":"走","name":"Tẩu – đi, chạy","py":"zǒu","ex":"走","s":7,"alt":"","top":0},{"r":"足","name":"Túc – chân, đầy đủ","py":"zú","ex":"足","s":7,"alt":"","top":1},{"r":"身","name":"Thân – thân thể, thân mình","py":"shēn","ex":"身","s":7,"alt":"","top":0},{"r":"車","name":"Xa – chiếc xe","py":"chē","ex":"車","s":7,"alt":"车","top":1},{"r":"辛","name":"Tân – cay, vất vả","py":"xīn","ex":"辛","s":7,"alt":"","top":0},{"r":"辰","name":"Thần – nhật, nguyệt, tinh; thìn","py":"chén","ex":"辰","s":7,"alt":"","top":0},{"r":"辵","name":"Quai xước – chợt bước đi chợt dừng lại","py":"chuò","ex":"辵","s":7,"alt":"辶","top":1},{"r":"邑","name":"Ấp – vùng đất, đất phong cho quan","py":"yì","ex":"邑","s":7,"alt":"阝","top":1},{"r":"酉","name":"Dậu – một trong 12 địa chi","py":"yǒu","ex":"酉","s":7,"alt":"","top":0},{"r":"釆","name":"Biện – phân biệt","py":"biàn","ex":"釆","s":7,"alt":"","top":0},{"r":"里","name":"Lý – dặm; làng xóm","py":"lǐ","ex":"里","s":7,"alt":"","top":0},{"r":"金","name":"Kim – kim loại; vàng","py":"jīn","ex":"金","s":8,"alt":"","top":1},{"r":"長","name":"Trường – dài; lớn (trưởng)","py":"cháng","ex":"長","s":8,"alt":"镸长","top":0},{"r":"門","name":"Môn – cửa hai cánh","py":"mén","ex":"門","s":8,"alt":"门","top":1},{"r":"阜","name":"Phụ – đống đất, gò đất","py":"fù","ex":"阜","s":8,"alt":"阝","top":1},{"r":"隶","name":"Đãi – kịp, kịp đến","py":"dài","ex":"隶","s":8,"alt":"","top":0},{"r":"隹","name":"Truy, chuy – chim đuôi ngắn","py":"zhuī","ex":"隹","s":8,"alt":"","top":0},{"r":"雨","name":"Vũ – mưa","py":"yǔ","ex":"雨","s":8,"alt":"","top":1},{"r":"靑","name":"Thanh – màu xanh","py":"qīng","ex":"靑","s":8,"alt":"青","top":0},{"r":"非","name":"Phi – không","py":"fēi","ex":"非","s":8,"alt":"","top":0},{"r":"面","name":"Diện – mặt, bề mặt","py":"miàn","ex":"面","s":9,"alt":"靣","top":0},{"r":"革","name":"Cách – da thú; thay đổi, cải cách","py":"gé","ex":"革","s":9,"alt":"","top":0},{"r":"韋","name":"Vi – da đã thuộc rồi","py":"wéi","ex":"韋","s":9,"alt":"韦","top":0},{"r":"韭","name":"Phỉ, cửu – rau phỉ (hẹ)","py":"jiǔ","ex":"韭","s":9,"alt":"","top":0},{"r":"音","name":"Âm – âm thanh, tiếng","py":"yīn","ex":"音","s":9,"alt":"","top":0},{"r":"頁","name":"Hiệt – đầu; trang giấy","py":"yè","ex":"頁","s":9,"alt":"页","top":1},{"r":"風","name":"Phong – gió","py":"fēng","ex":"風","s":9,"alt":"凬风","top":0},{"r":"飛","name":"Phi – bay","py":"fēi","ex":"飛","s":9,"alt":"飞","top":0},{"r":"食","name":"Thực – ăn","py":"shí","ex":"食","s":9,"alt":"飠饣","top":1},{"r":"首","name":"Thủ – đầu","py":"shǒu","ex":"首","s":9,"alt":"","top":0},{"r":"香","name":"Hương – mùi hương, hương thơm","py":"xiāng","ex":"香","s":9,"alt":"","top":0},{"r":"馬","name":"Mã – con ngựa","py":"mǎ","ex":"馬","s":10,"alt":"马","top":1},{"r":"骨","name":"Cốt – xương","py":"gǔ","ex":"骨","s":10,"alt":"骫","top":0},{"r":"高","name":"Cao – cao","py":"gāo","ex":"高","s":10,"alt":"","top":0},{"r":"髟","name":"Bưu, tiêu – tóc dài; sam cỏ phủ mái nhà","py":"biāo","ex":"髟","s":10,"alt":"","top":0},{"r":"鬥","name":"Đấu – chống nhau, chiến đấu","py":"dòu","ex":"鬥","s":10,"alt":"","top":0},{"r":"鬯","name":"Sưởng – rượu nếp; bao đựng cây cung","py":"chàng","ex":"鬯","s":10,"alt":"","top":0},{"r":"鬲","name":"Cách – tên một con sông xưa, cái đỉnh","py":"gé","ex":"鬲","s":10,"alt":"","top":0},{"r":"鬼","name":"Quỷ – con quỷ","py":"guǐ","ex":"鬼","s":10,"alt":"","top":0},{"r":"魚","name":"Ngư – con cá","py":"yú","ex":"魚","s":11,"alt":"鱼","top":1},{"r":"鳥","name":"Điểu – con chim","py":"niǎo","ex":"鳥","s":11,"alt":"鸟","top":1},{"r":"鹵","name":"Lỗ – đất mặn","py":"lǔ","ex":"鹵","s":11,"alt":"","top":0},{"r":"鹿","name":"Lộc – con hươu","py":"lù","ex":"鹿","s":11,"alt":"","top":0},{"r":"麥","name":"Mạch – lúa mạch","py":"mài","ex":"麥","s":11,"alt":"麦","top":0},{"r":"麻","name":"Ma – cây gai","py":"má","ex":"麻","s":11,"alt":"","top":0},{"r":"黃","name":"Hoàng – màu vàng","py":"huáng","ex":"黃","s":12,"alt":"","top":0},{"r":"黍","name":"Thử – lúa nếp","py":"shǔ","ex":"黍","s":12,"alt":"","top":0},{"r":"黑","name":"Hắc – màu đen","py":"hēi","ex":"黑","s":12,"alt":"","top":0},{"r":"黹","name":"Chỉ – may áo, khâu vá","py":"zhǐ","ex":"黹","s":12,"alt":"","top":0},{"r":"黽","name":"Mãnh – con ếch; cố gắng (mãnh miễn)","py":"mǐn","ex":"黽","s":13,"alt":"","top":0},{"r":"鼎","name":"Đỉnh – cái đỉnh","py":"dǐng","ex":"鼎","s":13,"alt":"","top":0},{"r":"鼓","name":"Cổ – cái trống","py":"gǔ","ex":"鼓","s":13,"alt":"","top":0},{"r":"鼠","name":"Thử – con chuột","py":"shǔ","ex":"鼠","s":13,"alt":"","top":0},{"r":"鼻","name":"Tỳ – cái mũi","py":"bí","ex":"鼻","s":14,"alt":"","top":0},{"r":"齊","name":"Tề – ngang bằng, cùng nhau","py":"qí","ex":"齊","s":14,"alt":"斉齐","top":0},{"r":"齒","name":"Xỉ – răng","py":"chǐ","ex":"齒","s":15,"alt":"歯齿","top":0},{"r":"龍","name":"Long – con rồng","py":"lóng","ex":"龍","s":16,"alt":"龙","top":0},{"r":"龜","name":"Quy – con rùa","py":"guī","ex":"龜","s":16,"alt":"亀龟","top":0},{"r":"龠","name":"Dược – sáo 3 lỗ","py":"yuè","ex":"龠","s":17,"alt":"","top":0}], alias = {'讠':'言','饣':'食','钅':'金','车':'車','纟':'糸','门':'門','贝':'貝','⺮':'竹'};
+  RADICALS_DATA.forEach(o => {
+    const k = alias[o.r] || o.r, f = full.find(x => x.r === k || x.alt.includes(o.r));
+    if (f) { f.ex = o.ex; if (f.r !== o.r && !f.alt.includes(o.r)) f.alt += ' ' + o.r; }
+  });
+  RADICALS_DATA.length = 0; RADICALS_DATA.push(...full);
+})();
+let radF = 'top', radQ = '';
+function radList() {
+  const q = radQ.trim().toLowerCase();
+  return RADICALS_DATA.filter(x => q ? (x.r + x.alt + x.name + ' ' + x.py).toLowerCase().includes(q) : radF === 'all' || (radF === 'top' ? x.top : x.s === Number(radF)));
+}
 
+
+const GRAMMAR_NEW = [{"hsk":1.5,"lesson":1,"title":"Ngữ pháp bài 1","formula":"Xưng hô + 好","desc":"您 là cách gọi lịch sự của 你","examples":["老师您好","同学们好"]},{"hsk":1.5,"lesson":2,"title":"Ngữ pháp bài 2","formula":"叫 + tên","desc":"Giới thiệu và hỏi tên","examples":["你叫什么名字","认识你很高兴"]},{"hsk":1.5,"lesson":3,"title":"Ngữ pháp bài 3","formula":"A 是 B / câu + 吗","desc":"是 nối hai danh từ, 吗 tạo câu hỏi","examples":["我是中国人","你工作忙吗"]},{"hsk":1.5,"lesson":4,"title":"Ngữ pháp bài 4","formula":"有 / 没有 + số + lượng từ","desc":"几 hỏi số lượng nhỏ","examples":["你家有几口人","我有两个孩子"]},{"hsk":1.5,"lesson":5,"title":"Ngữ pháp bài 5","formula":"会 + động từ","desc":"会 chỉ kỹ năng đã học","examples":["我会做饺子","今天星期几"]},{"hsk":1.5,"lesson":6,"title":"Ngữ pháp bài 6","formula":"想 + 去 + nơi + động từ","desc":"Nói dự định, mong muốn","examples":["你的手机号是多少","我想去超市买东西"]},{"hsk":1.5,"lesson":7,"title":"Ngữ pháp bài 7","formula":"Chủ ngữ + thời gian + động từ","desc":"Thời gian đứng trước động từ","examples":["我晚上六点半下班","现在几点"]},{"hsk":1.5,"lesson":8,"title":"Ngữ pháp bài 8","formula":"在 + nơi + động từ","desc":"Địa điểm đứng trước động từ","examples":["我爸爸也在医院工作","小猫在桌子下"]},{"hsk":1.5,"lesson":9,"title":"Ngữ pháp bài 9","formula":"能 + động từ","desc":"能 chỉ khả năng làm được","examples":["我明天上午在学校学习","你明天能来吗"]},{"hsk":1.5,"lesson":10,"title":"Ngữ pháp bài 10","formula":"真 + tính từ / 多少钱","desc":"Cảm thán và hỏi giá","examples":["这儿的苹果真便宜","这件衣服多少钱"]},{"hsk":1.5,"lesson":11,"title":"Ngữ pháp bài 11","formula":"正在 + động từ / 呢","desc":"Hành động đang diễn ra","examples":["我读大学呢","弟弟正在睡觉"]},{"hsk":1.5,"lesson":12,"title":"Ngữ pháp bài 12","formula":"Câu + 了","desc":"Sự việc đã xảy ra hoặc thay đổi","examples":["昨天下雪了","我觉得有点儿冷"]},{"hsk":1.5,"lesson":13,"title":"Ngữ pháp bài 13","formula":"请 + 给 + người + vật","desc":"Đề nghị lịch sự","examples":["请给我一杯茶","可以打电话吗"]},{"hsk":1.5,"lesson":14,"title":"Ngữ pháp bài 14","formula":"Động từ + 了 + số lượng + danh từ","desc":"Đã làm bao nhiêu","examples":["我看了一个电影","请不要说话"]},{"hsk":1.5,"lesson":15,"title":"Ngữ pháp bài 15","formula":"Nơi + 见","desc":"Hẹn gặp","examples":["大兴机场见","我爱我的家人"]},{"hsk":2,"lesson":1,"title":"Ngữ pháp bài 1","formula":"是……的","desc":"Nhấn mạnh chi tiết của việc đã xảy ra","examples":["这是我给你买的","她请我们吃了北京烤鸭"]},{"hsk":2,"lesson":2,"title":"Ngữ pháp bài 2","formula":"还是……吧","desc":"Đề xuất phương án sau khi cân nhắc","examples":["还是打车去吧","车站离这儿很远"]},{"hsk":2,"lesson":3,"title":"Ngữ pháp bài 3","formula":"Động từ + 完 / V一V","desc":"Bổ ngữ kết quả và lặp động từ","examples":["我已经吃完了","你看一看"]},{"hsk":2,"lesson":4,"title":"Ngữ pháp bài 4","formula":"因为……所以……","desc":"Nguyên nhân và kết quả","examples":["因为下雨所以我没去","我去过那个商场"]},{"hsk":2,"lesson":5,"title":"Ngữ pháp bài 5","formula":"Động từ + 来 / 去","desc":"Bổ ngữ chỉ hướng","examples":["你快进来吧","爷爷走上去了"]},{"hsk":2,"lesson":6,"title":"Ngữ pháp bài 6","formula":"Tính từ + 地 + động từ","desc":"地 nối trạng ngữ với động từ","examples":["她快乐地打开了礼物","别忘了我的生日"]},{"hsk":2,"lesson":7,"title":"Ngữ pháp bài 7","formula":"Động từ + 得 + tính từ","desc":"Bổ ngữ trạng thái","examples":["他篮球打得很好","我一下课就去游泳"]},{"hsk":2,"lesson":8,"title":"Ngữ pháp bài 8","formula":"虽然……但是……","desc":"Quan hệ nhượng bộ","examples":["虽然很累但是很有意思","今天比昨天冷"]},{"hsk":2,"lesson":9,"title":"Ngữ pháp bài 9","formula":"A 离 B + 近 / 远","desc":"Nói khoảng cách","examples":["咖啡店离这儿很近","他没有我高"]},{"hsk":2,"lesson":10,"title":"Ngữ pháp bài 10","formula":"就要 / 快要……了","desc":"Việc sắp xảy ra","examples":["就要考试了","你喝茶还是喝咖啡"]},{"hsk":2,"lesson":11,"title":"Ngữ pháp bài 11","formula":"Động từ + 着","desc":"Trạng thái đang tiếp diễn","examples":["他笑着说话","我最喜欢吃中国菜"]},{"hsk":2,"lesson":12,"title":"Ngữ pháp bài 12","formula":"A 比 B + tính từ + 多了","desc":"So sánh chênh lệch lớn","examples":["这里比北京冷多了","外面正下着雨"]},{"hsk":2,"lesson":13,"title":"Ngữ pháp bài 13","formula":"教 / 告诉 + người + vật","desc":"Câu hai tân ngữ","examples":["老师教我们中文","请告诉我那个词"]},{"hsk":2,"lesson":14,"title":"Ngữ pháp bài 14","formula":"Nơi + động từ + 着 + người/vật","desc":"Câu tồn hiện","examples":["门口站着一个人","一个人过年多没意思啊"]},{"hsk":2,"lesson":15,"title":"Ngữ pháp bài 15","formula":"Động từ + 次","desc":"Bổ ngữ số lần","examples":["我想再去一次中国","我去过两次颐和园"]}];
 const GRAMMAR_DATA = [
   { lesson: 1, title: "Biến điệu thanh 3 (三声变调)", formula: "Thanh 3 + Thanh 3 → Thanh 2 + Thanh 3", desc: "Hai âm tiết thanh 3 liền nhau thì âm đầu đọc như thanh 2 (khi viết Pinyin vẫn giữ nguyên dấu thanh 3). Nếu 3 thanh 3 liền nhau, 2 âm đầu thường đọc thanh 2.", examples: ["你好 (nǐ hǎo → ní hǎo)", "很好 (hěn hǎo → hén hǎo)", "五百美元 (wú bái měiyuán)"] },
   { lesson: 3, title: "Biến điệu của '不' (不的变调)", formula: "不 + Thanh 4 → bú + Thanh 4", desc: "Thanh gốc của 不 là thanh 4 (bù). Khi đứng trước một âm tiết thanh 4 khác, 不 đọc thành thanh 2 (bú). Trước thanh 1, 2, 3 giữ nguyên bù.", examples: ["不去 (bú qù)", "不太难 (bú tài nán)", "不客气 (bú kèqi)", "不忙 (bù máng)"] },
@@ -1845,11 +1932,20 @@ const GRAMMAR_DATA = [
   { lesson: 15, title: "Câu chữ '有', '几' vs '多少' & Số lượng từ", formula: "S + 有 / 没有 + Số + Lượng + Danh từ", desc: "Phủ định của 有 luôn là 没有 (không nói 不有). 几 hỏi số ít (<10) kèm lượng từ; 多少 hỏi số lớn (>10).", examples: ["你家有几口人？", "我没有姐姐，只有两个弟弟。", "你们公司有多少职员？"] }
 ];
 
+GRAMMAR_DATA.push(...GRAMMAR_NEW);
+GRAMMAR_DATA.push(...[{"hsk":1,"lesson":8,"title":"Trợ từ 吧","formula":"Câu + 吧","desc":"Đề nghị hoặc phỏng đoán, giọng nhẹ.","examples":["我们走吧","你是学生吧"]},{"hsk":1,"lesson":9,"title":"请 + động từ + 一会儿","formula":"请 + V + 一会儿 / 一下儿","desc":"Đề nghị lịch sự, hành động diễn ra trong chốc lát.","examples":["请等一会儿","我介绍一下儿"]},{"hsk":1,"lesson":11,"title":"Trạng ngữ","formula":"Chủ ngữ + trạng ngữ + động từ / tính từ","desc":"Phần bổ nghĩa đứng trước động từ hoặc tính từ.","examples":["我们都很忙","他也在北京学习"]},{"hsk":1,"lesson":14,"title":"Câu vị ngữ chủ vị","formula":"Chủ đề + (chủ ngữ + vị ngữ)","desc":"Vị ngữ là một cụm chủ vị, mô tả một mặt của chủ đề.","examples":["我爸爸身体很好","他工作很忙"]},{"hsk":1,"lesson":15,"title":"Cách đếm số lớn","formula":"百 / 千 / 万 (+ 零)","desc":"Tiếng Trung tách hàng vạn: 10.000 là 一万; số 0 ở giữa đọc 零.","examples":["一百零五","两万三千"]}]);
+GRAMMAR_DATA.sort((a, b) => (a.hsk || 1) - (b.hsk || 1) || a.lesson - b.lesson);
 const BROTHS = [
   { id: 'mala', name: 'Lẩu Cay', soup: '#C93818', bg: '#E52320', frame: '#113FC9' },
   { id: 'bone', name: 'Hầm Xương', soup: '#E8D5B5', bg: '#137A36', frame: '#1E3A8A' },
   { id: 'herb', name: 'Đông Y', soup: '#6B3E26', bg: '#113FC9', frame: '#E52320' },
-  { id: 'sesame', name: 'Mè Rang', soup: '#D4A359', bg: '#D64527', frame: '#137A36' }
+  { id: 'sesame', name: 'Mè Rang', soup: '#D4A359', bg: '#D64527', frame: '#137A36' },
+  {"id":"tomato","name":"Cà Chua 番茄","soup":"#E0432F","bg":"#F28C28","frame":"#137A36"},
+  {"id":"suancai","name":"Dưa Chua 酸菜","soup":"#C9B23A","bg":"#0F766E","frame":"#E52320"},
+  {"id":"milk","name":"Xương Sữa 白汤","soup":"#F6EEDC","bg":"#6D28D9","frame":"#113FC9"},
+  {"id":"lanzhou","name":"Bò Lan Châu 兰州","soup":"#B8763A","bg":"#9F1239","frame":"#113FC9"},
+  {"id":"seafood","name":"Hải Sản 海鲜","soup":"#E8A15A","bg":"#0369A1","frame":"#137A36"},
+  {"id":"zhajiang","name":"Tương Đen 炸酱","soup":"#3F2416","bg":"#B45309","frame":"#1E3A8A"}
 ];
 const NOODLE_TYPES = [
   { id: 'pull', name: 'Mì Kéo Tay (拉面)' },
@@ -1866,7 +1962,17 @@ const TOPPINGS = [
   { id: 'naruto', icon: '🍥', zh: '鱼丸', py: 'yúwán', vi: 'Chả cá xoắn' },
   { id: 'chili', icon: '🌶', zh: '辣椒', py: 'làjiāo', vi: 'Sa tế ớt' },
   { id: 'onion', icon: '🧅', zh: '葱花', py: 'cōnghuā', vi: 'Hành phi' },
-  { id: 'tea', icon: '🧋', zh: '水果', py: 'shuǐguǒ', vi: 'Trà trái cây' }
+  { id: 'tea', icon: '🧋', zh: '水果', py: 'shuǐguǒ', vi: 'Trà trái cây' },
+  {"id":"shrimp","icon":"🦐","zh":"虾","py":"xiā","vi":"Tôm"},
+  {"id":"corn","icon":"🌽","zh":"玉米","py":"yùmǐ","vi":"Ngô"},
+  {"id":"chicken","icon":"🍗","zh":"鸡腿","py":"jītuǐ","vi":"Đùi gà"},
+  {"id":"tomato","icon":"🍅","zh":"番茄","py":"fānqié","vi":"Cà chua"},
+  {"id":"cucumber","icon":"🥒","zh":"黄瓜","py":"huángguā","vi":"Dưa chuột"},
+  {"id":"potato","icon":"🥔","zh":"土豆","py":"tǔdòu","vi":"Khoai tây"},
+  {"id":"peanut","icon":"🥜","zh":"花生","py":"huāshēng","vi":"Lạc"},
+  {"id":"coriander","icon":"🌿","zh":"香菜","py":"xiāngcài","vi":"Rau mùi"},
+  {"id":"squid","icon":"🦑","zh":"鱿鱼","py":"yóuyú","vi":"Mực"},
+  {"id":"meatball","icon":"🍡","zh":"肉丸","py":"ròuwán","vi":"Thịt viên"}
 ];
 
 // =========================================================================
@@ -1961,7 +2067,16 @@ let timerSec = 0;
 let timerTargetSec = 0;
 window._fcAutoNextTimer = null;
 
+let prevM = null;
+function trackMastered() {
+  const now = new Set(appState.mastered), t = Date.now();
+  appState.mAt = appState.mAt || {};
+  if (prevM) { prevM.forEach(x => { if (!now.has(x)) appState.mAt[x] = -t; }); now.forEach(x => { if (!prevM.has(x)) appState.mAt[x] = t; }); }
+  prevM = now;
+}
+prevM = new Set(appState.mastered);
 function saveState(opts) {
+  if (!(opts && opts.skipSync)) trackMastered();
   const skipSync = Boolean(opts && opts.skipSync);
   if (!skipSync) appState.updatedAt = Date.now();
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
@@ -2081,7 +2196,7 @@ function updateGlobalStats() {
   document.getElementById('nav-vocab-cnt').textContent = getAllVocab().length;
   document.getElementById('sb-xp-bar').style.width = r.cur + '%';
   document.getElementById('btn-sfx').textContent = appState.sfx ? '🔊' : '🔇';
-  document.getElementById('sb-level-badge').textContent = currentHsk === 'all' ? 'HSK 1–6' : 'HSK ' + currentHsk;
+  document.getElementById('sb-level-badge').textContent = currentHsk === 'all' ? 'HSK 1–6' : 'HSK ' + (currentHsk==='1.5'?'1 mới':currentHsk);
   const weakBtn = document.getElementById('btn-only-weak');
   if (weakBtn) {
     weakBtn.textContent = `📌 Cần ôn (${appState.weak.length})`;
@@ -2110,7 +2225,7 @@ function setHskFilter(val) {
   currentHsk = String(val || 'all');
   ['sidebar-hsk-select','mobile-hsk-select','write-hsk-select','type-hsk-select'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.value = (id === 'type-hsk-select' && !['all','1','2'].includes(currentHsk)) ? 'all' : currentHsk;
+    if (el) el.value = (id === 'type-hsk-select' && !['all','1','1.5','2'].includes(currentHsk)) ? 'all' : currentHsk;
   });
   populateVocabFilterSelect();
   populateWriteLessonSelect();
@@ -2151,8 +2266,8 @@ function buildDefaultQuestsForLesson(lid) {
   return [
     { id: 'q_vocab', title: 'Ôn từ vựng & Flashcard Bài ' + lid, done: false, action: 'vocab', lesson: lid },
     { id: 'q_ex', title: 'Làm bài tập Bài ' + lid, done: false, action: 'exercises', lesson: lid },
-    { id: 'q_write', title: 'Tập viết 3 chữ mới Bài ' + lid, done: false, action: 'writing', lesson: lid },
-    { id: 'q_type', title: 'Đánh máy 3 câu Bài ' + lid, done: false, action: 'typing', lesson: lid },
+    { id: 'q_write', title: 'Tập viết 10 chữ mới Bài ' + lid, done: false, action: 'writing', lesson: lid },
+    { id: 'q_type', title: 'Đánh máy 8 từ/câu Bài ' + lid, done: false, action: 'typing', lesson: lid },
     { id: 'q_rad', title: 'Chơi 1 vòng Quiz Bộ Thủ', done: false, action: 'radicals' }
   ];
 }
@@ -2249,7 +2364,7 @@ function reconcileQuestsWithProgress() {
   const quests = ensureTodayQuests();
   const p = ensureDailyProgress();
   const goals = {
-    vocab: Math.min(5, Math.max(1, getAllVocab().filter(w => w.hsk === 1 && w.lesson === (Number(p.lesson) || 1)).length)),
+    vocab: Math.min(15, Math.max(1, getAllVocab().filter(w => w.hsk === (appState.todayHsk || 1) && w.lesson === (Number(p.lesson) || 1)).length)),
     exercises: 2,
     writing: 3,
     typing: 3,
@@ -2307,7 +2422,7 @@ function recordDailyQuestProgress(kind, refKey, lessonNum, hskLevel) {
   const quests = ensureTodayQuests();
   const targetQ = quests.find(q => getQuestKind(q) === kind);
   const lid = targetQ ? getQuestLessonNum(targetQ) : (Number(appState.todayLesson) || 1);
-  const sameLesson = (Number(hskLevel || 1) === 1 && Number(lessonNum || 1) === lid);
+  const sameLesson = (Number(hskLevel || 1) === (appState.todayHsk || 1) && Number(lessonNum || 1) === lid);
   const res = { autoTicked: false, tag: '' };
 
   if (kind === 'vocab') {
@@ -2317,7 +2432,7 @@ function recordDailyQuestProgress(kind, refKey, lessonNum, hskLevel) {
     }
     if (sameLesson && !p.vocabReviewed.includes(refKey)) {
       p.vocabReviewed.push(refKey);
-      const goal = Math.min(5, Math.max(1, getAllVocab().filter(w => w.hsk === 1 && w.lesson === lid).length));
+      const goal = Math.min(15, Math.max(1, getAllVocab().filter(w => w.hsk === (appState.todayHsk || 1) && w.lesson === lid).length));
       if (p.vocabReviewed.length >= goal) {
         res.autoTicked = autoCompleteQuest('vocab', targetQ ? targetQ.title : ('Ôn từ vựng & Flashcard Bài ' + lid));
       } else {
@@ -2328,30 +2443,30 @@ function recordDailyQuestProgress(kind, refKey, lessonNum, hskLevel) {
   } else if (kind === 'exercises' && sameLesson) {
     if (!p.exDone.includes(refKey)) {
       p.exDone.push(refKey);
-      if (p.exDone.length >= 2) {
+      if (p.exDone.length >= Math.min(15, getAllVocab().filter(w => w.hsk === (appState.todayHsk || 1) && w.lesson === lid).length)) {
         res.autoTicked = autoCompleteQuest('exercises', targetQ ? targetQ.title : ('Làm bài tập Bài ' + lid));
       } else {
-        res.tag = `🎯 Nhiệm vụ: ${p.exDone.length}/2`;
+        res.tag = `🎯 Nhiệm vụ: ${p.exDone.length}/${Math.min(15, getAllVocab().filter(w => w.hsk === (appState.todayHsk || 1) && w.lesson === (appState.todayLesson || 1)).length)}`;
       }
       saveState();
     }
   } else if (kind === 'writing' && sameLesson) {
     if (!p.writtenToday.includes(refKey)) {
       p.writtenToday.push(refKey);
-      if (p.writtenToday.length >= 3) {
-        res.autoTicked = autoCompleteQuest('writing', targetQ ? targetQ.title : ('Tập viết 3 chữ mới Bài ' + lid));
+      if (p.writtenToday.length >= 10) {
+        res.autoTicked = autoCompleteQuest('writing', targetQ ? targetQ.title : ('Tập viết 10 chữ mới Bài ' + lid));
       } else {
-        res.tag = `🎯 Nhiệm vụ: ${p.writtenToday.length}/3`;
+        res.tag = `🎯 Nhiệm vụ: ${p.writtenToday.length}/10`;
       }
       saveState();
     }
   } else if (kind === 'typing') {
     if (!p.typedToday.includes(refKey)) {
       p.typedToday.push(refKey);
-      if (p.typedToday.length >= 3) {
-        res.autoTicked = autoCompleteQuest('typing', targetQ ? targetQ.title : ('Đánh máy 3 câu Bài ' + lid));
+      if (p.typedToday.length >= 8) {
+        res.autoTicked = autoCompleteQuest('typing', targetQ ? targetQ.title : ('Đánh máy 8 từ/câu Bài ' + lid));
       } else {
-        res.tag = `🎯 Nhiệm vụ: ${p.typedToday.length}/3`;
+        res.tag = `🎯 Nhiệm vụ: ${p.typedToday.length}/8`;
       }
       saveState();
     }
@@ -2372,12 +2487,12 @@ function getQuestMiniProgressText(q) {
   const p = ensureDailyProgress();
   if (kind === 'vocab') {
     const lid = typeof q === 'object' ? getQuestLessonNum(q) : (Number(appState.todayLesson) || 1);
-    const goal = Math.min(5, Math.max(1, getAllVocab().filter(w => w.hsk === 1 && w.lesson === lid).length));
+    const goal = Math.min(15, Math.max(1, getAllVocab().filter(w => w.hsk === (appState.todayHsk || 1) && w.lesson === lid).length));
     return `${Math.min(goal, p.vocabReviewed.length)}/${goal}`;
   }
-  if (kind === 'exercises') return `${Math.min(2, p.exDone.length)}/2`;
-  if (kind === 'writing') return `${Math.min(3, p.writtenToday.length)}/3`;
-  if (kind === 'typing') return `${Math.min(3, p.typedToday.length)}/3`;
+  if (kind === 'exercises') return `${p.exDone.length}/${Math.min(15, getAllVocab().filter(w => w.hsk === (appState.todayHsk || 1) && w.lesson === (appState.todayLesson || 1)).length)}`;
+  if (kind === 'writing') return `${Math.min(10, p.writtenToday.length)}/10`;
+  if (kind === 'typing') return `${Math.min(8, p.typedToday.length)}/8`;
   if (kind === 'radicals') return `${Math.min(5, p.radQuizCorrect || 0)}/5`;
   return '';
 }
@@ -2418,7 +2533,7 @@ function renderNoodleStrandsSVG(noodleId) {
 
 function renderBowlSVG(bowl) {
   const broth = BROTHS.find(b => b.id === bowl.broth) || BROTHS[0];
-  const coords = [[86,86],[116,78],[146,87],[98,101],[132,100],[74,98],[156,97],[114,68],[92,72],[142,72]];
+  const coords = [[86,86],[116,78],[146,87],[98,101],[132,100],[74,98],[156,97],[114,68],[92,72],[142,72],[60,90],[170,88],[115,96],[78,76],[158,78],[101,82],[131,82],[115,110],[88,108],[143,108]];
   const tops = (bowl.toppings || []).map((tid, idx) => {
     const t = TOPPINGS.find(x => x.id === tid);
     if (!t) return '';
@@ -2476,9 +2591,8 @@ function renderHub() {
 
   const todaySel = document.getElementById('today-lesson-select');
   if (todaySel) {
-    todaySel.innerHTML = LESSONS_META.filter(l => l.hsk === 1).map(l =>
-      `<option value="${l.lesson}" ${Number(appState.todayLesson)===l.lesson?'selected':''}>Bài ${l.lesson}: ${escapeHtml(l.title.split(' (')[0])}</option>`
-    ).join('');
+    todaySel.innerHTML = LESSONS_META.map(l => `<option value="${l.hsk}:${l.lesson}">HSK ${l.hsk===1?'1 cũ':l.hsk===1.5?'1 mới':l.hsk} · Bài ${l.lesson}</option>`).join('');
+    todaySel.value = (appState.todayHsk || 1) + ':' + (appState.todayLesson || 1);
   }
 
   reconcileQuestsWithProgress();
@@ -2562,7 +2676,8 @@ function pokeChef() {
 }
 
 function setTodayLesson(val) {
-  const lid = Number(val) || 1;
+  const [h, l] = String(val).split(':'); appState.todayHsk = Number(h) || 1;
+  const lid = Number(l) || 1;
   appState.todayLesson = lid;
   appState.dailyQuestsByDate[getDateKey(0)] = buildDefaultQuestsForLesson(lid);
   appState.dailyProgressByDate[getDateKey(0)] = { lesson: lid, vocabReviewed: [], exDone: [], writtenToday: [], typedToday: [], radQuizCorrect: 0 };
@@ -2597,10 +2712,10 @@ function runQuestAction(action, targetLesson) {
 
   // Luôn chuẩn hóa HSK về 1 trước khi đổ dropdown bài giảng để không bao giờ trượt lựa chọn
   if (action !== 'radicals') {
-    currentHsk = '1';
+    currentHsk = String(appState.todayHsk || 1);
     ['sidebar-hsk-select','mobile-hsk-select','write-hsk-select','type-hsk-select'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.value = '1';
+      if (el) el.value = currentHsk;
     });
   }
 
@@ -2616,13 +2731,12 @@ function runQuestAction(action, targetLesson) {
     document.getElementById('vf-topic').classList.remove('active');
     populateVocabFilterSelect();
     const sel = document.getElementById('vocab-lesson-select');
-    if (sel) sel.value = '1:' + lid;
+    if (sel) sel.value = currentHsk + ':' + lid;
     flashcardIdx = 0;
     filteredVocab = computeFilteredVocab();
     switchTab('vocab');
   } else if (action === 'exercises') {
-    currentExLesson = lid;
-    switchTab('exercises');
+    prKey = currentHsk + ':' + lid; prHome();
   } else if (action === 'writing') {
     writeScope = 'all';
     const sa = document.getElementById('write-scope-all');
@@ -2633,7 +2747,7 @@ function runQuestAction(action, targetLesson) {
     if (ws) ws.value = '';
     populateWriteLessonSelect();
     const sel = document.getElementById('write-lesson-select');
-    if (sel) sel.value = '1:' + lid;
+    if (sel) sel.value = currentHsk + ':' + lid;
     currentWritePool = getWritingPool();
     selectedWriteWord = currentWritePool.length ? currentWritePool[0] : null;
     selectedCharIdx = 0;
@@ -2641,7 +2755,7 @@ function runQuestAction(action, targetLesson) {
   } else if (action === 'typing') {
     populateTypingLessonSelect();
     const sel = document.getElementById('type-lesson-select');
-    if (sel) sel.value = '1:' + lid;
+    if (sel) sel.value = currentHsk + ':' + lid;
     switchTab('typing');
   } else if (action === 'radicals') {
     radQuizOpen = true;
@@ -2923,7 +3037,7 @@ function populateVocabFilterSelect() {
       const meta = LESSONS_META.find(m => m.hsk === it.hsk && m.lesson === it.lesson);
       const label = it.hsk === 1
         ? `Bài ${it.lesson}: ${meta ? meta.title : ''}`
-        : `HSK ${it.hsk} · Bài ${it.lesson}`;
+        : `HSK ${it.hsk===1.5?'1 mới':it.hsk} · Bài ${it.lesson}: ${meta ? meta.title : ''}`;
       return `<option value="${it.key}">${escapeHtml(label)}</option>`;
     }).join('');
   }
@@ -3028,7 +3142,7 @@ function renderVocab() {
     weakBtn.classList.toggle('active', onlyWeakVocab);
   }
   const allScope = getAllVocab().filter(w => currentHsk === 'all' || String(w.hsk) === currentHsk);
-  document.getElementById('vocab-title-hsk').textContent = currentHsk === 'all' ? 'Tất cả HSK' : 'HSK ' + currentHsk;
+  document.getElementById('vocab-title-hsk').textContent = currentHsk === 'all' ? 'Tất cả HSK' : 'HSK ' + (currentHsk==='1.5'?'1 mới':currentHsk);
   filteredVocab = computeFilteredVocab();
   document.getElementById('vocab-count-badge').textContent = `${filteredVocab.length} / ${allScope.length} từ`;
 
@@ -3414,7 +3528,7 @@ function populateWriteLessonSelect() {
   keys.sort((a, b) => a.hsk - b.hsk || a.lesson - b.lesson);
   sel.innerHTML = `<option value="all">Tất cả bài (${scoped.length} từ)</option>` + keys.map(it => {
     const meta = LESSONS_META.find(m => m.hsk === it.hsk && m.lesson === it.lesson);
-    const label = it.hsk === 1 ? `Bài ${it.lesson}: ${meta ? meta.title : ''}` : `HSK ${it.hsk} · Bài ${it.lesson}`;
+    const label = it.hsk === 1 ? `Bài ${it.lesson}: ${meta ? meta.title : ''}` : `HSK ${it.hsk===1.5?'1 mới':it.hsk} · Bài ${it.lesson}: ${meta ? meta.title : ''}`;
     return `<option value="${it.key}">${escapeHtml(label)}</option>`;
   }).join('');
   if (Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
@@ -3920,7 +4034,7 @@ function populateTypingLessonSelect() {
   const keys = [];
   scoped.forEach(s => { const k = `${s.hsk}:${s.lesson}`; if (!seen.has(k)) { seen.add(k); keys.push({ hsk: s.hsk, lesson: s.lesson, key: k }); } });
   keys.sort((a, b) => a.hsk - b.hsk || a.lesson - b.lesson);
-  sel.innerHTML = `<option value="all">Tất cả câu (${scoped.length})</option>` + keys.map(it =>
+  sel.innerHTML = `<option value="all">Tất cả mục (${scoped.length})</option>` + keys.map(it =>
     `<option value="${it.key}">${it.hsk===1?'HSK 1 · Bài '+it.lesson:'HSK '+it.hsk+' · Bài '+it.lesson}</option>`
   ).join('');
 }
@@ -4042,11 +4156,11 @@ function renderRadicals() {
   document.getElementById('radicals-grid').classList.toggle('hidden', radQuizOpen);
   document.getElementById('radical-quiz-box').classList.toggle('hidden', !radQuizOpen);
   document.getElementById('btn-rad-quiz').textContent = radQuizOpen ? '✕ Đóng Quiz' : '🎮 Chơi Quiz';
-  document.getElementById('radicals-grid').innerHTML = RADICALS_DATA.map((r, i) => `
+  document.getElementById('radicals-grid').innerHTML = radList().map((r, i) => `
     <div class="rad-card" onclick="speakText('${r.ex.split(' ')[0]}')">
       <div class="zh" style="font-size:32px;font-weight:900;color:var(--red)">${r.r}</div>
       <div style="font-weight:800;font-size:13px;margin-top:4px">${escapeHtml(r.name)}</div>
-      <div style="font-size:11.5px;color:var(--muted)" class="zh">${escapeHtml(r.py)} · ${escapeHtml(r.ex)}</div>
+      <div style="font-size:11.5px;color:var(--muted)" class="zh">${escapeHtml(r.py)} · ${escapeHtml(r.ex)} · ${r.s} nét ${escapeHtml(r.alt)}</div>
     </div>`).join('');
   if (radQuizOpen) renderRadQuizQuestion();
 }
@@ -4056,7 +4170,8 @@ function toggleRadicalQuiz() {
   renderRadicals();
 }
 function renderRadQuizQuestion() {
-  radQuizCur = RADICALS_DATA[Math.floor(Math.random() * RADICALS_DATA.length)];
+  const pool = radList().length >= 4 ? radList() : RADICALS_DATA.filter(x => x.top);
+  radQuizCur = pool[Math.floor(Math.random() * pool.length)];
   radQuizOpts = [radQuizCur].concat(RADICALS_DATA.filter(x => x.r !== radQuizCur.r).sort(() => Math.random() - 0.5).slice(0, 3)).sort(() => Math.random() - 0.5);
   const radCnt = Math.min(5, ensureDailyProgress().radQuizCorrect || 0);
   const radDone = ensureTodayQuests().some(q => getQuestKind(q) === 'radicals' && q.done);
@@ -4103,11 +4218,11 @@ function speakGrammarEx(gi, ei) {
   if (g && g.examples[ei]) speakText(g.examples[ei].split('(')[0]);
 }
 function renderGrammar() {
-  document.getElementById('grammar-list').innerHTML = GRAMMAR_DATA.map((g, gi) => `
+  document.getElementById('grammar-list').innerHTML = GRAMMAR_DATA.map((g, gi) => currentHsk !== 'all' && String(g.hsk || 1) !== currentHsk ? '' : `
     <div class="clean-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <strong style="font-size:14.5px;color:var(--cobalt)">${escapeHtml(g.title)}</strong>
-        <span class="nav-badge">Bài ${g.lesson}</span>
+        <span class="nav-badge">HSK ${g.hsk===1.5?'1 mới':g.hsk||1} · Bài ${g.lesson}</span>
       </div>
       <div style="background:#FFF8CC;border:1.5px solid var(--ink);border-radius:9px;padding:6px 10px;font-size:12.5px;font-weight:800;margin:7px 0">${escapeHtml(g.formula)}</div>
       <p style="font-size:13px;line-height:1.5;margin:5px 0">${escapeHtml(g.desc)}</p>
@@ -4276,7 +4391,7 @@ function runImportText() {
       });
     } else {
       raw.split(/\r?\n/).forEach((line, i) => {
-        const parts = line.split(/[|,\t]/).map(s => s.trim()).filter(Boolean);
+        const parts = line.split(/[|\t]/.test(line) ? /[|\t]/ : /,/).map(s => s.trim()).filter(Boolean);
         if (parts.length >= 2) {
           appState.customVocab.push({ id: 'cu_' + Date.now() + '_' + i, hsk, lesson, hz: parts[0], py: parts.length >= 3 ? parts[1] : '', vi: parts.length >= 3 ? parts[2] : parts[1], topic, tip: '', ex: '' });
           added++;
@@ -4442,6 +4557,10 @@ function mergeAppStates(local, remote) {
     if (!bSeen.has(k)) { bSeen.add(k); out.servedBowls.push(b); }
   });
 
+  out.mAt = Object.assign({}, local.mAt);
+  Object.entries(remote.mAt || {}).forEach(([k, v]) => { if (Math.abs(v) > Math.abs(out.mAt[k] || 0)) out.mAt[k] = v; });
+  out.mastered = out.mastered.filter(x => !(out.mAt[x] < 0));
+  out.srs = Object.assign({}, older.srs, newer.srs);
   out.updatedAt = Math.max(Number(local.updatedAt || 0), Number(remote.updatedAt || 0));
   out.lastResetAt = Math.max(lr, rr);
   return out;
@@ -4478,6 +4597,8 @@ async function cloudSyncNow(showFeedback, mode) {
     const pushJson = await pushRes.json();
     if (!pushJson || !pushJson.ok) throw new Error((pushJson && pushJson.error) || 'PUSH_FAILED');
     appState = Object.assign(defaultState(), pushJson.state || merged);
+    appState.mAt = merged.mAt; appState.mastered = appState.mastered.filter(x => !((merged.mAt || {})[x] < 0));
+    prevM = new Set(appState.mastered);
     reconcileQuestsWithProgress();
     saveState({ skipSync: true });
     sc.lastSyncAt = Date.now();
@@ -4495,7 +4616,8 @@ async function cloudSyncNow(showFeedback, mode) {
 
 function copyGasSyncCode() {
   const inpKey = document.getElementById('sync-key-input');
-  const keyVal = (inpKey && inpKey.value.trim()) || loadSyncConfig().key || 'hey-hanzi-2026';
+  const keyVal = (inpKey && inpKey.value.trim()) || loadSyncConfig().key || crypto.randomUUID();
+  if (inpKey) inpKey.value = keyVal;
   const snippet = [
     '// HEY! 汉语面馆 — Personal Cloud Sync (Google Apps Script)',
     '// Dán vào https://script.google.com -> Deploy -> Web App (Anyone)',
@@ -4571,6 +4693,92 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+</script>
+<style>
+#pr-fab{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:900;padding:13px 18px;border-radius:99px;border:2px solid #161616;background:#FFD43B;color:#161616;font-weight:800;box-shadow:3px 3px 0 #161616}
+#pr{position:fixed;inset:0;z-index:1000;background:#fffdf7;color:#161616;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 40px;display:none}
+#pr>div{max-width:520px;margin:auto}#pr button,#pr select,#pr input{display:block;width:100%;min-height:48px;margin:8px 0;border:2px solid #161616;border-radius:12px;background:#fff;color:#161616;font:600 16px 'Be Vietnam Pro',sans-serif;padding:8px 12px}
+#pr .q{font-size:34px;text-align:center;margin:20px 0}button:focus-visible{outline:3px solid #2451d6}
+</style>
+<div id="pr" role="dialog" aria-label="Luyện tập"><div id="pr-b"></div></div>
+<script>
+let prQ=[],prI=0,prOk=0,prWrong=[],prKey='';
+const prEl=id=>document.getElementById(id), prMix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+function prShow(h){prEl('pr').style.display='block';prEl('pr-b').innerHTML='<button onclick="prClose()">✕ Đóng</button>'+h;}
+function prClose(){prEl('pr').style.display='none';renderAllActiveViews();}
+function prHome(){
+  prKey=prKey||(appState.todayHsk||1)+':'+(appState.todayLesson||1);
+  const due=getAllVocab().filter(w=>((appState.srs||{})[w.hz]||[0,Infinity])[1]<=Date.now()).length;
+  prShow('<select onchange="prKey=this.value">'+LESSONS_META.map(l=>{const k=l.hsk+':'+l.lesson;return `<option value="${k}" ${k===prKey?'selected':''}>HSK ${l.hsk===1?'1 cũ':l.hsk===1.5?'1 mới':l.hsk} · Bài ${l.lesson}</option>`}).join('')+`</select><button onclick="prStart('mc')">📝 Trắc nghiệm bài này</button><button onclick="prStart('dict')">🎧 Nghe chép chính tả</button><button onclick="prStart('srs')">🔁 Ôn ngắt quãng (${due} từ đến hạn)</button><button onclick="prStart('test')">🏁 Đề ôn cụm 5 bài</button>`);
+}
+function prStart(mode){
+  const [h,l]=prKey.split(':').map(Number), all=getAllVocab(), seen=new Set();
+  const lesson=all.filter(w=>w.hsk===h&&w.lesson===l);
+  let pool=lesson;
+  if(mode==='test'){const a=Math.floor((l-1)/5)*5+1;pool=all.filter(w=>w.hsk===h&&w.lesson>=a&&w.lesson<a+5);}
+  if(mode==='srs'){const s=appState.srs||{};pool=all.filter(w=>s[w.hz]&&s[w.hz][1]<=Date.now()).concat(prMix(lesson.filter(w=>!s[w.hz])).slice(0,10));}
+  prQ=prMix(pool.filter(w=>!seen.has(w.hz)&&seen.add(w.hz))).slice(0,mode==='test'?20:15).map((w,i)=>({w,type:mode==='dict'?'dict':i%2?'zh':'vi'}));
+  prI=prOk=0;prWrong=[];prNext();
+}
+function prNext(){
+  const c=prQ[prI];
+  if(!c){prShow(prQ.length?`<div class="q">${prOk}/${prQ.length}</div>`+prWrong.map(w=>`<p><b>${escapeHtml(w.hz)}</b> ${escapeHtml(w.py)}: ${escapeHtml(w.vi)}</p>`).join('')+'<button onclick="prHome()">Làm tiếp</button>':'<p>Chưa có từ đến hạn.</p><button onclick="prHome()">Quay lại</button>');return;}
+  const w=c.w, head=`<p>Câu ${prI+1}/${prQ.length}</p>`;
+  if(c.type==='dict'){prShow(head+`<button onclick="speakText(prQ[prI].w.hz)">🔊 Nghe lại</button><input id="pr-in" lang="zh-CN" autocomplete="off" placeholder="Gõ chữ Hán bạn nghe được"><button onclick="prAns(prEl('pr-in').value.trim()===prQ[prI].w.hz)">Kiểm tra</button>`);speakText(w.hz);return;}
+  const k=c.type==='zh'?'hz':'vi';
+  const others=prMix(getAllVocab().filter(x=>x.hsk===w.hsk&&x.hz!==w.hz&&x.vi!==w.vi));
+  c.opts=prMix([w,...others.slice(0,3)]);
+  prShow(head+`<div class="q">${escapeHtml(c.type==='zh'?w.vi:w.hz)}</div>`+c.opts.map((o,i)=>`<button onclick="prAns(prQ[prI].opts[${i}].hz===prQ[prI].w.hz)">${escapeHtml(o[k])}</button>`).join(''));
+}
+function prAns(ok){
+  const w=prQ[prI].w, isS=prQ[prI].s; appState.srs=appState.srs||{};
+  const box=ok?Math.min(5,((appState.srs[w.hz]||[0])[0])+1):0;
+  if(!isS)appState.srs[w.hz]=[box,Date.now()+[0,1,3,7,14,30][box]*864e5];
+  if(ok){prOk++;addXP(2,0);}else{prWrong.push(w);if(!isS&&!appState.weak.includes(w.hz))appState.weak.push(w.hz);}
+  recordDailyQuestProgress('exercises','pr_'+w.hz,w.lesson,w.hsk);saveState();
+  prShow(`<div class="q">${ok?'✅':'❌'} ${escapeHtml(w.hz)}</div><p>${escapeHtml(w.py)}: ${escapeHtml(w.vi)}</p><button onclick="prI++;prNext()">Tiếp →</button>`);
+}
+</script>
+<script>
+const prHome0 = prHome, prStart0 = prStart, prNext0 = prNext;
+let prPick = [];
+prHome = function () { prHome0(); prEl('pr-b').insertAdjacentHTML('beforeend', `<button onclick="prStart('sent')">🧩 Sắp xếp câu và điền từ</button>`); };
+prStart = function (m) {
+  if (m !== 'sent') return prStart0(m);
+  const [h, l] = prKey.split(':').map(Number);
+  prQ = prMix(TYPING_DATA.filter(x => !x.word && x.hsk === h && x.lesson === l).flatMap(x => {
+    const tok = x.tok || Array.from(x.zh.replace(/[，。？！、\s]/g, ''));
+    return [{ type: 'order', s: 1, w: x, tok }, { type: 'fill', s: 1, w: x, tok }];
+  }));
+  prI = prOk = 0; prWrong = []; prNext();
+};
+prNext = function () {
+  const c = prQ[prI];
+  if (!c || !c.s) return prNext0();
+  const head = `<p>Câu ${prI + 1}/${prQ.length}: ${escapeHtml(c.w.vi)}</p>`;
+  if (c.type === 'order') {
+    prPick = []; c.mix = prMix(c.tok);
+    prShow(head + '<div class="q" id="pr-line">…</div>' + c.mix.map((t, i) => `<button onclick="prTap(this,${i})">${escapeHtml(t)}</button>`).join('') + '<button onclick="prNext()">↺ Làm lại</button>');
+  } else {
+    const k = Math.floor(Math.random() * c.tok.length), right = c.tok[k];
+    const others = prMix([...new Set(TYPING_DATA.filter(x => x.tok && x.hsk === c.w.hsk).flatMap(x => x.tok))].filter(t => t !== right)).slice(0, 3);
+    c.opts = prMix([right, ...others]); c.right = right;
+    prShow(head + `<div class="q">${escapeHtml(c.tok.map((t, i) => i === k ? '＿＿' : t).join(''))}</div>` + c.opts.map((o, i) => `<button onclick="prAns(prQ[prI].opts[${i}]===prQ[prI].right)">${escapeHtml(o)}</button>`).join(''));
+  }
+};
+function prTap(btn, i) {
+  const c = prQ[prI]; prPick.push(c.mix[i]); btn.style.display = 'none';
+  prEl('pr-line').textContent = prPick.join('');
+  if (prPick.length === c.tok.length) prAns(prPick.join('') === c.tok.join(''));
+}
+const _switchTab = switchTab;
+switchTab = function (t) {
+  _switchTab(t);
+  if (t === 'exercises' && (currentHsk === '1.5' || currentHsk === '2')) { prKey = currentHsk + ':' + (appState.todayLesson || 1); prHome(); }
+};
+</script>
+<script>
+['tab-exercises','tab-hub'].forEach(id => document.getElementById(id).insertAdjacentHTML('afterbegin', '<button class="pr-entry" onclick="prHome()">🎯 Luyện tập: trắc nghiệm, nghe chép, ôn từ</button>'));
 </script>
 </body>
 </html>
