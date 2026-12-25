@@ -605,6 +605,27 @@ body,button,input,select,textarea{font-family:'Be Vietnam Pro',-apple-system,'Pi
 @media (max-width:600px){#vocab-search{flex:1 1 100%!important}}
 @media (max-width:420px){#mh-lv{display:none}}
 select[id*="today"]{max-width:none;min-width:150px;flex:0 0 auto}
+/* === Safari + quầy gọn === */
+:where(button){color:var(--ink)}
+select{line-height:normal;padding-top:0;padding-bottom:0;text-overflow:ellipsis;-webkit-text-fill-color:currentColor}
+input{line-height:normal}
+.zh{line-height:1.4}
+.clean-card *{min-width:0}
+.chip-opt,.btn,.btn-soft,.clean-card strong,.clean-card span{overflow-wrap:break-word}
+div:has(>#today-lesson-select){flex-wrap:wrap}
+#today-lesson-select{flex:1 1 100%!important;width:100%!important;max-width:none!important}
+.quey-g{border:1px solid var(--line);border-radius:14px;margin-top:8px;padding:0 10px}
+.quey-g>summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;font-weight:900;font-size:13px;list-style:none}
+.quey-g>summary::-webkit-details-marker{display:none}
+.quey-g>summary b{margin-left:auto;text-align:right;color:var(--red);font-size:12px}
+.quey-g>summary::after{content:'▾'}
+.quey-g[open]>summary::after{content:'▴'}
+.quey-g[open]{padding-bottom:10px}
+.quey-close{width:100%;margin-top:10px;min-height:44px}
+#tab-hub,#tab-hub>*,#tab-hub div{min-width:0}
+#tab-hub input{min-width:0!important;width:100%}
+#tab-hub [style*="grid-template-columns"],.hub-grid,.hub-grid>*{min-width:0}
+@media (max-width:360px){.hub-grid{grid-template-columns:minmax(0,1fr)!important}.topping-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ing-pills{grid-template-columns:minmax(0,1fr)!important}}
 </style>
 </head>
 <body>
@@ -751,18 +772,7 @@ select[id*="today"]{max-width:none;min-width:150px;flex:0 0 auto}
                 <strong style="font-size:13.5px">🥢 Quầy Nguyên Liệu</strong>
                 <span style="font-size:11.5px;font-weight:900;color:var(--red)">Có <span id="quey-tickets">1</span> 🎟</span>
               </div>
-              <div class="ing-grid">
-                <div>
-                  <div style="font-size:10.5px;font-weight:900;color:var(--muted)">NƯỚC DÙNG</div>
-                  <div id="noodle-broth-list" class="ing-pills"></div>
-                </div>
-                <div>
-                  <div style="font-size:10.5px;font-weight:900;color:var(--muted)">SỢI MÌ (HÌNH RIÊNG BIỆT)</div>
-                  <div id="noodle-type-list" class="noodle-list"></div>
-                </div>
-              </div>
-              <div style="font-size:10.5px;font-weight:900;color:var(--muted);margin-top:12px">TOPPING (1 🎟 / MÓN · CHẠM NGHE PHÁT ÂM)</div>
-              <div id="noodle-topping-list" class="topping-grid"></div>
+              <details class="quey-g"><summary><span>Nước dùng</span><b id="sum-broth"></b></summary><div id="noodle-broth-list" class="ing-pills"></div></details><details class="quey-g"><summary><span>Sợi mì</span><b id="sum-noodle"></b></summary><div id="noodle-type-list" class="noodle-list"></div></details><details class="quey-g" open><summary><span>Topping · 1 🎟 / món</span><b id="sum-top"></b></summary><div id="noodle-topping-list" class="topping-grid"></div></details><button class="btn-soft quey-close" onclick="toggleToppingDrawer();document.getElementById('btn-toggle-quey').scrollIntoView({block:'center'})">▲ Gấp quầy lại</button>
             </div>
           </div>
 
@@ -4779,6 +4789,20 @@ switchTab = function (t) {
 </script>
 <script>
 ['tab-exercises','tab-hub'].forEach(id => document.getElementById(id).insertAdjacentHTML('afterbegin', '<button class="pr-entry" onclick="prHome()">🎯 Luyện tập: trắc nghiệm, nghe chép, ôn từ</button>'));
+</script>
+<script>
+(() => {
+  const set = (k, v) => { const e = document.getElementById('sum-' + k); if (e.textContent !== v) e.textContent = v; };
+  const sync = () => {
+    const b = getTodayBowl();
+    set('broth', (BROTHS.find(x => x.id === b.broth) || BROTHS[0]).name);
+    set('noodle', (NOODLE_TYPES.find(x => x.id === b.noodle) || NOODLE_TYPES[0]).name.split(' (')[0]);
+    set('top', b.toppings.length + ' món');
+  };
+  const obs = new MutationObserver(sync);
+  ['noodle-broth-list', 'noodle-type-list', 'noodle-topping-list'].forEach(id => obs.observe(document.getElementById(id), { childList: true }));
+  sync();
+})();
 </script>
 </body>
 </html>
